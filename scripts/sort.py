@@ -36,6 +36,8 @@ HEAD = re.compile(r"^(- )(!\[[^\]]*\]\([^)]*\) )?(.*)$", re.S)
 @functools.lru_cache(maxsize=1)
 def token():
     env = os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN")
+    if env == "proxy-injected":
+        return None  # proxy injects the real token; don't pass the sentinel or run fallbacks
     if env:
         return env
     try:
