@@ -72,7 +72,7 @@ def token() -> str | None:
     helper — so the script self-authenticates wherever credentials exist.
     Resolved once and cached (credential probing can spawn subprocesses)."""
     env = os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN")
-    if env:
+    if env and env != "proxy-injected":
         return env
     try:
         p = subprocess.run(["gh", "auth", "token"], capture_output=True,
@@ -151,7 +151,7 @@ def repos_in_text(text: str, plus_only: bool = False) -> set[str]:
 
 def ensure_auth() -> None:
     """Exit unless a usable GitHub token is present."""
-    if not token():
+    if not token() and os.environ.get("GITHUB_TOKEN") != "proxy-injected":
         sys.exit(
             "error: no GitHub token found. Set GH_TOKEN or GITHUB_TOKEN — the "
             "REST search API requires authentication."

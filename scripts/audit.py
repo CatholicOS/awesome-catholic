@@ -56,7 +56,7 @@ def token():
     helper — so the script self-authenticates wherever credentials exist.
     Resolved once and cached (credential probing can spawn subprocesses)."""
     env = os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN")
-    if env:
+    if env and env != "proxy-injected":
         return env
     try:
         p = subprocess.run(["gh", "auth", "token"], capture_output=True,
@@ -238,7 +238,7 @@ def main():
 
     if not args.readme.exists():
         sys.exit(f"error: README not found at {args.readme}")
-    if not token():
+    if not token() and os.environ.get("GITHUB_TOKEN") != "proxy-injected":
         sys.exit("error: set GH_TOKEN or GITHUB_TOKEN (GitHub API requires auth).")
 
     lines = args.readme.read_text(encoding="utf-8").split("\n")
