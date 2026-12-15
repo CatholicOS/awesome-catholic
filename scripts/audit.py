@@ -61,8 +61,11 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_README = REPO_ROOT / "README.md"
 
 IMG = re.compile(r"!\[[^\]]*\]\([^)]*\)")
-# The URL may contain balanced parentheses, e.g. .../wiki/Church_(building).
-LINK = re.compile(r"\[([^\]]+)\]\((https?://(?:[^()]|\([^()]*\))+)\)")
+# [name](url "optional title"). The URL may contain balanced parentheses, e.g.
+# .../wiki/Church_(building); a quoted title may contain any.
+LINK = re.compile(
+    r"\[([^\]]+)\]\(\s*(https?://(?:[^()\s]|\([^()\s]*\))+)"
+    r"""(?:\s+(?:"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\([^()]*\)))?\s*\)""")
 GH = re.compile(r"github\.com/([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)", re.I)
 CB = re.compile(r"codeberg\.org/([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)", re.I)
 ORIGIN = re.compile(r"\s*<!--\s*origin:\s*(.+?)\s*-->\s*$")
@@ -227,7 +230,7 @@ def site_links(lines):
             continue
         _, name, _ = primary(line)
         for m in LINK.finditer(IMG.sub("", line[2:])):
-            url = m.group(2).split()[0]          # drop a "title" if present
+            url = m.group(2)
             try:
                 host = (urlsplit(url).hostname or "").lower()
             except ValueError:                   # malformed: gets reported
@@ -351,11 +354,11 @@ def _fetch_intermediates(host, port, depth=4):
         url = _issuer_url(der)
         if not url:
             break
-        req = urllib.request.Request(url, headers={"User-Agent": SITE_UA})
         try:
+            req = urllib.request.Request(url, headers={"User-Agent": SITE_UA})
             with opener.open(req, timeout=15) as r:
                 data = r.read(MAX_CERT_BYTES + 1)
-        except (OSError, http.client.HTTPException):
+        except (OSError, ValueError, http.client.HTTPException):
             break                                # keep what we already have
         der = _intermediate(data) if len(data) <= MAX_CERT_BYTES else None
         if der is None:
@@ -410,10 +413,16 @@ def _status(url):
             extra += found
 
 
-def check_site(url):
+def check_site(url, retry_after=2):
     """Return (state, detail) for one link; see the module docstring."""
     try:
-        status, completed = _status(url)
+        try:
+            status, completed = _status(url)
+        except Exception as e:                   # noqa: BLE001
+            if isinstance(getattr(e, "reason", e), ssl.SSLError):
+                raise
+            time.sleep(retry_after)              # maybe a network blip
+            status, completed = _status(url)
     except Exception as e:                       # noqa: BLE001 - report all
         err = e
     else:
