@@ -94,6 +94,8 @@ Keeps the list current by moving entries between the active sections and the
   chain up to a trusted system root. If a link gets no answer, it tries the
   `http://` and `www.` variants. Check "blocked / error" links (403, 999...) in
   a real browser before drawing any conclusion.
+  The whole check stops after 3 minutes; links it didn't get to are listed as
+  "not checked".
 
 ## Entry format
 

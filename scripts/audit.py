@@ -61,7 +61,8 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_README = REPO_ROOT / "README.md"
 
 IMG = re.compile(r"!\[[^\]]*\]\([^)]*\)")
-LINK = re.compile(r"\[([^\]]+)\]\((https?://[^)]+)\)")
+# The URL may contain balanced parentheses, e.g. .../wiki/Church_(building).
+LINK = re.compile(r"\[([^\]]+)\]\((https?://(?:[^()]|\([^()]*\))+)\)")
 GH = re.compile(r"github\.com/([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)", re.I)
 CB = re.compile(r"codeberg\.org/([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)", re.I)
 ORIGIN = re.compile(r"\s*<!--\s*origin:\s*(.+?)\s*-->\s*$")
@@ -227,7 +228,10 @@ def site_links(lines):
         _, name, _ = primary(line)
         for m in LINK.finditer(IMG.sub("", line[2:])):
             url = m.group(2).split()[0]          # drop a "title" if present
-            host = (urlsplit(url).hostname or "").lower()
+            try:
+                host = (urlsplit(url).hostname or "").lower()
+            except ValueError:                   # malformed: gets reported
+                host = ""
             if host in REPO_HOSTS or url in seen:
                 continue
             seen.add(url)
@@ -269,9 +273,22 @@ class _Handler(urllib.request.HTTPSHandler):
         return self.do_open(_Connection, req, context=self._ctx)
 
 
+class _Redirect(urllib.request.HTTPRedirectHandler):
+    """Follows redirects without reading their bodies: the stock handler
+    reads each one in full, however large."""
+
+    def http_error_302(self, req, fp, code, msg, headers):
+        fp.read = lambda *args: b""
+        return super().http_error_302(req, fp, code, msg, headers)
+
+    http_error_301 = http_error_303 = http_error_307 = http_error_302
+    if hasattr(urllib.request.HTTPRedirectHandler, "http_error_308"):
+        http_error_308 = http_error_302          # Python 3.11+
+
+
 def _get(url, ctx, timeout=20):
     """GET ``url``; return the final HTTP status (raises on no HTTP answer)."""
-    opener = urllib.request.build_opener(_Handler(ctx))
+    opener = urllib.request.build_opener(_Handler(ctx), _Redirect)
     req = urllib.request.Request(url, headers={"User-Agent": SITE_UA})
     try:
         with opener.open(req, timeout=timeout) as r:
@@ -321,13 +338,14 @@ def _fetch_intermediates(host, port, depth=4):
 
     The unverified connection below only reads the server's certificate to
     find the first download link; nothing received on it is trusted, and the
-    retried request in check_site() is fully verified."""
+    retried request in _status() is fully verified."""
     nv = ssl.create_default_context()
     nv.check_hostname = False
     nv.verify_mode = ssl.CERT_NONE
     with socket.create_connection((host, port), timeout=15) as s:
         with nv.wrap_socket(s, server_hostname=host) as t:
             der = t.getpeercert(binary_form=True)
+    opener = urllib.request.build_opener(_Redirect)
     found = []
     for _ in range(depth):
         url = _issuer_url(der)
@@ -335,7 +353,7 @@ def _fetch_intermediates(host, port, depth=4):
             break
         req = urllib.request.Request(url, headers={"User-Agent": SITE_UA})
         try:
-            with urllib.request.urlopen(req, timeout=15) as r:
+            with opener.open(req, timeout=15) as r:
                 data = r.read(MAX_CERT_BYTES + 1)
         except (OSError, http.client.HTTPException):
             break                                # keep what we already have
@@ -368,36 +386,45 @@ def _variants(url):
     return out
 
 
+def _status(url):
+    """Return (HTTP status, whether an incomplete chain had to be completed)
+    for ``url``; raises when there is no verified HTTP answer."""
+    extra, tried = [], set()
+    while True:
+        try:
+            return _get(url, _context(extra)), bool(extra)
+        except Exception as e:                   # noqa: BLE001
+            if not _verify_failed(e):
+                raise
+            # One recovery per endpoint: a redirect can lead to a second one.
+            endpoint = getattr(getattr(e, "reason", e), "endpoint", None)
+            found = []
+            if endpoint and endpoint not in tried:
+                tried.add(endpoint)
+                try:
+                    found = _fetch_intermediates(*endpoint)
+                except Exception:                # noqa: BLE001
+                    pass
+            if not found:
+                raise
+            extra += found
+
+
 def check_site(url):
     """Return (state, detail) for one link; see the module docstring."""
-    def answer(status, state="up"):
+    try:
+        status, completed = _status(url)
+    except Exception as e:                       # noqa: BLE001 - report all
+        err = e
+    else:
         if status < 400:
-            return state, str(status)
+            return "up, incomplete chain" if completed else "up", str(status)
         if status in (404, 410):
             return "not found", str(status)
         return "blocked / error", str(status)
 
-    extra, tried = [], set()
-    while True:
-        try:
-            status = _get(url, _context(extra))
-            return answer(status, "up, incomplete chain" if extra else "up")
-        except Exception as e:                   # noqa: BLE001 - report all
-            err = e
-        if not _verify_failed(err):
-            break
-        # One recovery per endpoint: a redirect can lead to a second one.
-        endpoint = getattr(getattr(err, "reason", err), "endpoint", None)
-        found = []
-        if endpoint and endpoint not in tried:
-            tried.add(endpoint)
-            try:
-                found = _fetch_intermediates(*endpoint)
-            except Exception:                    # noqa: BLE001
-                pass
-        if not found:
-            return "unreachable", "TLS: incomplete certificate chain, not recoverable"
-        extra += found
+    if _verify_failed(err):
+        return "unreachable", "TLS: incomplete certificate chain, not recoverable"
     reason = getattr(err, "reason", err)
     if isinstance(reason, ssl.SSLError):
         # Any other certificate/TLS problem (expired, wrong host...) is
@@ -405,11 +432,12 @@ def check_site(url):
         return "unreachable", f"TLS: {getattr(reason, 'verify_message', None) or reason}"[:120]
     for alt in _variants(url):
         try:
-            state, detail = answer(_get(alt, _context()))
+            status, completed = _status(alt)
         except Exception:                        # noqa: BLE001
             continue
-        if state == "up":
-            return f"works only at {alt}", detail
+        if status < 400:
+            return (f"works only at {alt}",
+                    f"{status}, incomplete chain" if completed else str(status))
     return "unreachable", str(reason)[:120]
 
 
@@ -550,8 +578,10 @@ def main():
                   "(use --check-sites, or curate by hand).")
         else:
             review = [r for r in site_results if r["state"] != "up"]
-            print(f"\n## Website links (report only; {len(site_results)} checked, "
-                  f"{len(site_results) - len(review)} up)")
+            late = sum(r["state"] == "not checked" for r in site_results)
+            print(f"\n## Website links (report only; {len(site_results) - late} checked, "
+                  f"{len(site_results) - len(review)} up"
+                  + (f", {late} not checked)" if late else ")"))
             for r in review:
                 print(f"  - {r['name']} [{r['section']}] {r['url']}: "
                       f"{r['state']} ({r['detail']})")
