@@ -11,16 +11,28 @@ For every entry it checks the backing GitHub/Codeberg repo's last push date
 To make revival deterministic, entries moved to the Attic carry an
 ``<!-- origin: <Section> -->`` marker recording where they came from.
 
-Website / app-store entries are *not* moved automatically (liveness checks
-are too prone to false negatives from bot-blocking); they are only flagged
-for human review.
+Website / app-store entries are *never* moved automatically (liveness checks
+are too prone to false negatives from bot-blocking and sandboxed networks).
+With ``--check-sites`` their links, including links inside descriptions, are
+probed and reported for human review only:
+
+  - up                    any 2xx/3xx answer;
+  - up, incomplete chain  the server omits its intermediate certificate, but
+                          the chain verifies once that is fetched from the
+                          certificate's own download link, as browsers do;
+  - works only at <url>   the listed URL fails but http:// or www. works;
+  - not found             404/410: worth a look, the page may have moved;
+  - blocked / error       other HTTP errors (e.g. 403, 999): check in a browser;
+  - unreachable           no HTTP answer at all: check by hand.
 
 Usage:
-    ./scripts/audit.py            # report proposed moves (no changes)
-    ./scripts/audit.py --apply    # perform the repo moves in README.md
+    ./scripts/audit.py                  # report proposed moves (no changes)
+    ./scripts/audit.py --apply          # perform the repo moves in README.md
+    ./scripts/audit.py --check-sites    # also report on website links
     ./scripts/audit.py --months 24 --format json
 
-Exit codes: 0 ok; 1 fatal (no token / missing file); 2 some checks failed.
+Exit codes: 0 ok; 1 fatal (no token / missing file); 2 some repo checks
+failed. Site-check results never affect the exit code.
 """
 
 from __future__ import annotations
@@ -30,11 +42,17 @@ import functools
 import json
 import os
 import re
+import socket
+import ssl
 import subprocess
 import sys
+import threading
+import urllib.error
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from urllib.parse import urlsplit, urlunsplit
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_README = REPO_ROOT / "README.md"
@@ -178,6 +196,174 @@ def detect(lines, months, revive_months):
     return to_attic, revive, flags, errors, sites
 
 
+# --------------------------------------------------------------------------
+# Website link check (report only, never drives a move)
+# --------------------------------------------------------------------------
+
+SITE_UA = ("Mozilla/5.0 (compatible; awesome-catholic-linkcheck; "
+           "+https://github.com/CatholicOS/awesome-catholic)")
+# The authorityInfoAccess "CA Issuers" access method (1.3.6.1.5.5.7.48.2),
+# followed by a GeneralName URI ([6] IA5String): the intermediate's download link.
+CA_ISSUERS = re.compile(rb"\x06\x08\x2b\x06\x01\x05\x05\x07\x30\x02\x86(.)", re.S)
+REPO_HOSTS = ("github.com", "www.github.com", "codeberg.org")
+
+_extra_cas = []          # intermediates fetched so far (DER bytes or PEM str)
+_extra_lock = threading.Lock()
+
+
+def site_links(lines):
+    """Every non-repo http(s) link in a list entry, with its entry name and
+    section: the main link and any link inside the description."""
+    out, seen, section = [], set(), None
+    for line in lines:
+        if line.startswith("## "):
+            section = line[3:].strip()
+            continue
+        if not line.startswith("- ") or section == "Contents":
+            continue
+        _, name, _ = primary(line)
+        for m in LINK.finditer(IMG.sub("", line[2:])):
+            url = m.group(2).split()[0]          # drop a "title" if present
+            host = (urlsplit(url).hostname or "").lower()
+            if host in REPO_HOSTS or url in seen:
+                continue
+            seen.add(url)
+            out.append((section, name, url))
+    return out
+
+
+def _context():
+    ctx = ssl.create_default_context()
+    with _extra_lock:
+        for ca in _extra_cas:
+            ctx.load_verify_locations(cadata=ca)
+    return ctx
+
+
+def _get(url, ctx, timeout=20):
+    """GET ``url``; return the final HTTP status (raises on no HTTP answer)."""
+    opener = urllib.request.build_opener(urllib.request.HTTPSHandler(context=ctx))
+    req = urllib.request.Request(url, headers={"User-Agent": SITE_UA})
+    try:
+        with opener.open(req, timeout=timeout) as r:
+            r.read(1024)
+            return r.status
+    except urllib.error.HTTPError as e:
+        return e.code
+
+
+def _issuer_url(der):
+    """The "CA Issuers" download link inside a DER certificate, or None."""
+    m = CA_ISSUERS.search(der or b"")
+    if not m:
+        return None
+    n = der[m.start(1)]
+    if n & 0x80:                                 # URLs are short; be safe
+        return None
+    url = der[m.end():m.end() + n].decode("ascii", "replace")
+    return url if url.startswith("http") else None
+
+
+def _fetch_intermediate(host, port=443, depth=4):
+    """Fetch the issuing certificates a server failed to send, following each
+    certificate's own "CA Issuers" link upward (up to ``depth`` levels), as
+    browsers do. Trust still has to end at a root already in the system
+    store: the fetched certificates are only extra links in the chain.
+
+    The unverified connection below only reads the server's certificate to
+    find the first download link; nothing received on it is trusted, and the
+    retried request in check_site() is fully verified."""
+    nv = ssl.create_default_context()
+    nv.check_hostname = False
+    nv.verify_mode = ssl.CERT_NONE
+    with socket.create_connection((host, port), timeout=15) as s:
+        with nv.wrap_socket(s, server_hostname=host) as t:
+            der = t.getpeercert(binary_form=True)
+    fetched = []
+    for _ in range(depth):
+        url = _issuer_url(der)
+        if not url:
+            break
+        req = urllib.request.Request(url, headers={"User-Agent": SITE_UA})
+        with urllib.request.urlopen(req, timeout=15) as r:
+            data = r.read()
+        if data.lstrip().startswith(b"-----BEGIN"):
+            der = ssl.PEM_cert_to_DER_cert(data.decode("ascii"))
+        else:
+            der = data
+        try:
+            ssl.create_default_context().load_verify_locations(cadata=der)
+        except ssl.SSLError:                     # e.g. a PKCS#7 bundle
+            break
+        fetched.append(der)
+    with _extra_lock:
+        _extra_cas.extend(fetched)
+    return bool(fetched)
+
+
+def _verify_failed(err):
+    reason = getattr(err, "reason", err)
+    return isinstance(reason, ssl.SSLCertVerificationError) and \
+        reason.verify_code in (2, 20)            # unable to get (local) issuer
+
+
+def _variants(url):
+    """http:// and www. alternatives for a URL that gets no answer."""
+    p = urlsplit(url)
+    host = p.hostname or ""
+    hosts = [host] + ([] if host.startswith("www.") else ["www." + host])
+    out = []
+    for scheme in ("https", "http"):
+        for h in hosts:
+            alt = urlunsplit((scheme, h, p.path, p.query, p.fragment))
+            if alt != url:
+                out.append(alt)
+    return out
+
+
+def check_site(url):
+    """Return (state, detail) for one link; see the module docstring."""
+    def answer(status, state="up"):
+        if status < 400:
+            return state, str(status)
+        if status in (404, 410):
+            return "not found", str(status)
+        return "blocked / error", str(status)
+
+    try:
+        return answer(_get(url, _context()))
+    except Exception as e:                       # noqa: BLE001 - report all
+        err = e
+    if _verify_failed(err):
+        try:
+            if _fetch_intermediate(urlsplit(url).hostname):
+                return answer(_get(url, _context()), "up, incomplete chain")
+        except Exception:                        # noqa: BLE001
+            pass
+        return "unreachable", "TLS: incomplete certificate chain, not recoverable"
+    reason = getattr(err, "reason", err)
+    if isinstance(reason, ssl.SSLError):
+        # Any other certificate/TLS problem (expired, wrong host...) is
+        # reported as is: never suggest downgrading the link to http://.
+        return "unreachable", f"TLS: {getattr(reason, 'verify_message', None) or reason}"[:120]
+    for alt in _variants(url):
+        try:
+            state, detail = answer(_get(alt, _context()))
+        except Exception:                        # noqa: BLE001
+            continue
+        if state == "up":
+            return f"works only at {alt}", detail
+    return "unreachable", str(reason)[:120]
+
+
+def check_sites(lines, workers=8):
+    links = site_links(lines)
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        results = list(pool.map(lambda t: check_site(t[2]), links))
+    return [{"section": s, "name": n, "url": u, "state": st, "detail": d}
+            for (s, n, u), (st, d) in zip(links, results)]
+
+
 def section_end(lines, section):
     """Index just past the last content line of ``section`` (insertion point)."""
     start = next((i for i, row in enumerate(lines)
@@ -235,6 +421,8 @@ def main():
                     help="recent-activity months for an attic entry to be revived (default: 12)")
     ap.add_argument("--apply", action="store_true",
                     help="perform the repo moves in README.md")
+    ap.add_argument("--check-sites", action="store_true",
+                    help="also probe website/app links and report them (never moves anything)")
     ap.add_argument("--format", choices=["text", "json"], default="text")
     args = ap.parse_args()
 
@@ -247,14 +435,20 @@ def main():
     lines = args.readme.read_text(encoding="utf-8").split("\n")
     to_attic, revive, flags, errors, sites = detect(
         lines, args.months, args.revive_months)
+    site_results = check_sites(lines) if args.check_sites else None
 
     if args.format == "json":
-        print(json.dumps({
+        out = {
             "to_attic": {k: {"from": v[0], "name": v[1], "last": v[2]}
                          for k, v in to_attic.items()},
             "revive": {k: {"to": v[0], "name": v[1]} for k, v in revive.items()},
-            "flags": flags, "check_errors": errors, "sites_unchecked": sites,
-        }, indent=2))
+            "flags": flags, "check_errors": errors,
+        }
+        if site_results is None:
+            out["sites_unchecked"] = sites
+        else:
+            out["sites"] = site_results
+        print(json.dumps(out, indent=2))
     else:
         print(f"## Stale -> Attic ({len(to_attic)})")
         for sec, name, last in to_attic.values():
@@ -266,7 +460,16 @@ def main():
             print(f"\n## Flagged for manual review ({len(flags)})")
             for f in flags:
                 print(f"  - {f}")
-        print(f"\n{sites} website/app entries not auto-checked (curate by hand).")
+        if site_results is None:
+            print(f"\n{sites} website/app entries not auto-checked "
+                  "(use --check-sites, or curate by hand).")
+        else:
+            review = [r for r in site_results if r["state"] != "up"]
+            print(f"\n## Website links (report only; {len(site_results)} checked, "
+                  f"{len(site_results) - len(review)} up)")
+            for r in review:
+                print(f"  - {r['name']} [{r['section']}] {r['url']}: "
+                      f"{r['state']} ({r['detail']})")
         if errors:
             print(f"{errors} repo check(s) failed.")
 

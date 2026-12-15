@@ -11,7 +11,7 @@ add or remove any. Work conservatively and open at most one PR.
 
 2. **Audit.** Run the report first:
    ```bash
-   ./scripts/audit.py
+   ./scripts/audit.py --check-sites
    ```
    It proposes two kinds of move, decided by the backing repo's last push date:
    - **Stale → Attic**: active-section repos archived or not pushed in 36+ months.
@@ -32,10 +32,11 @@ add or remove any. Work conservatively and open at most one PR.
    - **Use judgment.** If a stale entry is a canonical reference that belongs in
      the main list despite inactivity, revert that one move by hand. If a revived
      entry's recorded origin section no longer fits, place it in the better one.
-   - **Websites/apps are never auto-moved or auto-checked.** Link reachability
-     from this environment is unreliable (sandboxed DNS/network — a live site can
-     look dead), so it must not drive any move. The report only *counts* them;
-     leave site curation to humans.
+   - **Websites/apps are never auto-moved.** Link reachability from this
+     environment is unreliable (sandboxed DNS/network — a live site can look
+     dead), so the `--check-sites` results must not drive any move, removal or
+     link edit. Copy the links it lists into the PR body for a human to check,
+     and leave site curation to humans.
 
 4. **Re-sort by stars** (always, even when there were no Attic moves — this is
    how the ordering stays fresh as star counts change):
@@ -51,8 +52,8 @@ add or remove any. Work conservatively and open at most one PR.
    branch. The body must list each Attic move with its direction, the entry name,
    its last-activity date, and the origin/destination section; note that the rest
    of the diff is the routine star re-sort. Also mention anything `audit.py`
-   flagged for manual review (e.g. an attic repo missing its `origin` tag), if
-   any. Keep changes to `README.md` only.
+   flagged for manual review (e.g. an attic repo missing its `origin` tag) and
+   the website links it reported, if any. Keep changes to `README.md` only.
 
 ## Guardrails
 
