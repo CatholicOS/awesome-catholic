@@ -23,7 +23,8 @@ probed and reported for human review only:
   - works only at <url>   the listed URL fails but http:// or www. works;
   - not found             404/410: worth a look, the page may have moved;
   - blocked / error       other HTTP errors (e.g. 403, 999): check in a browser;
-  - unreachable           no HTTP answer at all: check by hand.
+  - unreachable           no HTTP answer at all: check by hand;
+  - not checked           the overall time limit ran out first.
 
 Usage:
     ./scripts/audit.py                  # report proposed moves (no changes)
@@ -39,17 +40,19 @@ from __future__ import annotations
 
 import argparse
 import functools
+import http.client
 import json
 import os
+import queue
 import re
 import socket
 import ssl
 import subprocess
 import sys
 import threading
+import time
 import urllib.error
 import urllib.request
-from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from urllib.parse import urlsplit, urlunsplit
@@ -207,8 +210,8 @@ SITE_UA = ("Mozilla/5.0 (compatible; awesome-catholic-linkcheck; "
 CA_ISSUERS = re.compile(rb"\x06\x08\x2b\x06\x01\x05\x05\x07\x30\x02\x86(.)", re.S)
 REPO_HOSTS = ("github.com", "www.github.com", "codeberg.org")
 
-_extra_cas = []          # intermediates fetched so far (DER bytes or PEM str)
-_extra_lock = threading.Lock()
+MAX_CERT_BYTES = 64 * 1024     # real certificates are a few KB
+SITES_DEADLINE = 180           # seconds allowed for the whole site check
 
 
 def site_links(lines):
@@ -232,24 +235,50 @@ def site_links(lines):
     return out
 
 
-def _context():
+def _context(intermediates=()):
+    """A verifying context on the system trust store. ``intermediates`` only
+    help to complete a chain: _intermediate() never lets a self-signed one
+    in, and with partial chains off (Python 3.13+ turns them on) OpenSSL
+    accepts nothing but a self-signed root as the end of a chain."""
     ctx = ssl.create_default_context()
-    with _extra_lock:
-        for ca in _extra_cas:
-            ctx.load_verify_locations(cadata=ca)
+    ctx.verify_flags &= ~ssl.VERIFY_X509_PARTIAL_CHAIN
+    for der in intermediates:
+        ctx.load_verify_locations(cadata=der)
     return ctx
+
+
+class _Connection(http.client.HTTPSConnection):
+    """Records which endpoint failed verification: after a redirect it is
+    not necessarily the one in the listed URL."""
+
+    def connect(self):
+        try:
+            super().connect()
+        except ssl.SSLCertVerificationError as e:
+            e.endpoint = (getattr(self, "_tunnel_host", None) or self.host,
+                          getattr(self, "_tunnel_port", None) or self.port)
+            raise
+
+
+class _Handler(urllib.request.HTTPSHandler):
+    def __init__(self, ctx):
+        super().__init__(context=ctx)
+        self._ctx = ctx
+
+    def https_open(self, req):
+        return self.do_open(_Connection, req, context=self._ctx)
 
 
 def _get(url, ctx, timeout=20):
     """GET ``url``; return the final HTTP status (raises on no HTTP answer)."""
-    opener = urllib.request.build_opener(urllib.request.HTTPSHandler(context=ctx))
+    opener = urllib.request.build_opener(_Handler(ctx))
     req = urllib.request.Request(url, headers={"User-Agent": SITE_UA})
     try:
         with opener.open(req, timeout=timeout) as r:
-            r.read(1024)
-            return r.status
+            return r.status                      # the body doesn't matter
     except urllib.error.HTTPError as e:
-        return e.code
+        with e:
+            return e.code
 
 
 def _issuer_url(der):
@@ -261,14 +290,34 @@ def _issuer_url(der):
     if n & 0x80:                                 # URLs are short; be safe
         return None
     url = der[m.end():m.end() + n].decode("ascii", "replace")
-    return url if url.startswith("http") else None
+    return url if url.startswith(("http://", "https://")) else None
 
 
-def _fetch_intermediate(host, port=443, depth=4):
+def _intermediate(data):
+    """``data`` as DER if it is exactly one CA certificate that is not
+    self-signed, else None. Loading a self-signed one would make it a
+    trusted root, so a private root must never get through here."""
+    try:
+        if data.lstrip().startswith(b"-----BEGIN"):
+            data = ssl.PEM_cert_to_DER_cert(data.decode("ascii").strip())
+        probe = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)      # empty store
+        probe.load_verify_locations(cadata=data)
+        if probe.cert_store_stats() != {"x509": 1, "crl": 0, "x509_ca": 1}:
+            return None
+        cert = probe.get_ca_certs()[0]
+    except (ssl.SSLError, ValueError):           # e.g. a PKCS#7 bundle
+        return None
+
+    def norm(name):                              # OpenSSL ignores case/spacing
+        return [[(k, " ".join(v.split()).casefold()) for k, v in rdn]
+                for rdn in name]
+    return None if norm(cert["subject"]) == norm(cert["issuer"]) else data
+
+
+def _fetch_intermediates(host, port, depth=4):
     """Fetch the issuing certificates a server failed to send, following each
     certificate's own "CA Issuers" link upward (up to ``depth`` levels), as
-    browsers do. Trust still has to end at a root already in the system
-    store: the fetched certificates are only extra links in the chain.
+    browsers do. Returns whatever usable ones were found.
 
     The unverified connection below only reads the server's certificate to
     find the first download link; nothing received on it is trusted, and the
@@ -279,26 +328,22 @@ def _fetch_intermediate(host, port=443, depth=4):
     with socket.create_connection((host, port), timeout=15) as s:
         with nv.wrap_socket(s, server_hostname=host) as t:
             der = t.getpeercert(binary_form=True)
-    fetched = []
+    found = []
     for _ in range(depth):
         url = _issuer_url(der)
         if not url:
             break
         req = urllib.request.Request(url, headers={"User-Agent": SITE_UA})
-        with urllib.request.urlopen(req, timeout=15) as r:
-            data = r.read()
-        if data.lstrip().startswith(b"-----BEGIN"):
-            der = ssl.PEM_cert_to_DER_cert(data.decode("ascii"))
-        else:
-            der = data
         try:
-            ssl.create_default_context().load_verify_locations(cadata=der)
-        except ssl.SSLError:                     # e.g. a PKCS#7 bundle
+            with urllib.request.urlopen(req, timeout=15) as r:
+                data = r.read(MAX_CERT_BYTES + 1)
+        except (OSError, http.client.HTTPException):
+            break                                # keep what we already have
+        der = _intermediate(data) if len(data) <= MAX_CERT_BYTES else None
+        if der is None:
             break
-        fetched.append(der)
-    with _extra_lock:
-        _extra_cas.extend(fetched)
-    return bool(fetched)
+        found.append(der)
+    return found
 
 
 def _verify_failed(err):
@@ -311,6 +356,8 @@ def _variants(url):
     """http:// and www. alternatives for a URL that gets no answer."""
     p = urlsplit(url)
     host = p.hostname or ""
+    if p.port:                                   # a port is scheme-specific
+        return []
     hosts = [host] + ([] if host.startswith("www.") else ["www." + host])
     out = []
     for scheme in ("https", "http"):
@@ -330,17 +377,27 @@ def check_site(url):
             return "not found", str(status)
         return "blocked / error", str(status)
 
-    try:
-        return answer(_get(url, _context()))
-    except Exception as e:                       # noqa: BLE001 - report all
-        err = e
-    if _verify_failed(err):
+    extra, tried = [], set()
+    while True:
         try:
-            if _fetch_intermediate(urlsplit(url).hostname):
-                return answer(_get(url, _context()), "up, incomplete chain")
-        except Exception:                        # noqa: BLE001
-            pass
-        return "unreachable", "TLS: incomplete certificate chain, not recoverable"
+            status = _get(url, _context(extra))
+            return answer(status, "up, incomplete chain" if extra else "up")
+        except Exception as e:                   # noqa: BLE001 - report all
+            err = e
+        if not _verify_failed(err):
+            break
+        # One recovery per endpoint: a redirect can lead to a second one.
+        endpoint = getattr(getattr(err, "reason", err), "endpoint", None)
+        found = []
+        if endpoint and endpoint not in tried:
+            tried.add(endpoint)
+            try:
+                found = _fetch_intermediates(*endpoint)
+            except Exception:                    # noqa: BLE001
+                pass
+        if not found:
+            return "unreachable", "TLS: incomplete certificate chain, not recoverable"
+        extra += found
     reason = getattr(err, "reason", err)
     if isinstance(reason, ssl.SSLError):
         # Any other certificate/TLS problem (expired, wrong host...) is
@@ -356,12 +413,40 @@ def check_site(url):
     return "unreachable", str(reason)[:120]
 
 
-def check_sites(lines, workers=8):
+def check_sites(lines, workers=8, deadline=SITES_DEADLINE):
+    """Check every site link. Links still unfinished after ``deadline``
+    seconds are reported as such, so a stalling server can't hold up the
+    audit (the workers are daemon threads and die with the process)."""
     links = site_links(lines)
-    with ThreadPoolExecutor(max_workers=workers) as pool:
-        results = list(pool.map(lambda t: check_site(t[2]), links))
+    todo, done, results = queue.SimpleQueue(), queue.SimpleQueue(), {}
+    for i, (_, _, url) in enumerate(links):
+        todo.put((i, url))
+
+    def work():
+        while True:
+            try:
+                i, url = todo.get_nowait()
+            except queue.Empty:
+                return
+            try:
+                res = check_site(url)
+            except Exception as e:               # noqa: BLE001
+                res = "unreachable", str(e)[:120]
+            done.put((i, res))
+
+    for _ in range(min(workers, len(links))):
+        threading.Thread(target=work, daemon=True).start()
+    end = time.monotonic() + deadline
+    while len(results) < len(links):
+        try:
+            i, res = done.get(timeout=max(0, end - time.monotonic()))
+        except queue.Empty:
+            break
+        results[i] = res
+    late = ("not checked", f"no result within the {deadline}s time limit")
     return [{"section": s, "name": n, "url": u, "state": st, "detail": d}
-            for (s, n, u), (st, d) in zip(links, results)]
+            for (s, n, u), (st, d) in
+            ((link, results.get(i, late)) for i, link in enumerate(links))]
 
 
 def section_end(lines, section):
