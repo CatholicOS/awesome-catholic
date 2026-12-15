@@ -74,6 +74,7 @@ Keeps the list current by moving entries between the active sections and the
 ```bash
 ./scripts/audit.py             # report proposed moves (no changes)
 ./scripts/audit.py --apply     # perform the repo moves in README.md
+./scripts/audit.py --check-sites   # also report on website links
 ./scripts/audit.py --months 24 --revive-months 6   # tune the thresholds
 ```
 
@@ -83,9 +84,18 @@ Keeps the list current by moving entries between the active sections and the
   (default 12). The gap between the two windows is **hysteresis** — it stops
   entries near the threshold from flapping in and out each run.
 - Attic moves record an `<!-- origin: <Section> -->` marker so revival is
-  deterministic. Websites/apps are neither moved nor liveness-checked —
-  reachability from the run environment is unreliable (sandboxed DNS can make a
-  live site look dead), so they're only counted and curated by hand.
+  deterministic. Websites/apps are never moved — reachability from the run
+  environment is unreliable (sandboxed DNS can make a live site look dead), so
+  they're curated by hand.
+- `--check-sites` probes website links, including those inside descriptions,
+  and **only reports** what it finds; it never moves anything or affects the
+  exit code. If a server omits its intermediate certificate, the script fetches
+  it from the link in the certificate, as browsers do, and still verifies the
+  chain up to a trusted system root. If a link gets no answer, it tries the
+  `http://` and `www.` variants. Check "blocked / error" links (403, 999...) in
+  a real browser before drawing any conclusion.
+  The whole check stops after 3 minutes; links it didn't get to are listed as
+  "not checked".
 
 ## Entry format
 
