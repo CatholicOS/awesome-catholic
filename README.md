@@ -4,6 +4,10 @@
 
 A curated list of Catholic projects, libraries, software and websites.
 
+## What We Include
+
+This list focuses on projects that are specifically Catholic: software, data, websites and other resources for Catholic life, prayer, study and ministry. Open-source projects are especially welcome. Closed-source and commercial ones are considered when they are made specifically for Catholic use. Academic and research projects are welcome too when their subject is directly Catholic. The [Catholic-adjacent](#catholic-adjacent) and [Christian and Faith-Related](#christian-and-faith-related) sections are kept small, mainly for open projects that others can use or build on. To suggest a project, please [open an issue](https://github.com/CatholicOS/awesome-catholic/issues) or a pull request, and mention it if you are affiliated with the project.
+
 ## Contents
 
 - [APIs](#apis)
@@ -19,6 +23,7 @@ A curated list of Catholic projects, libraries, software and websites.
 - [Catholic-adjacent](#catholic-adjacent)
 - [Christian and Faith-Related](#christian-and-faith-related)
 - [Attic](#attic)
+- [Credits](#credits)
 
 ## APIs
 
@@ -234,7 +239,7 @@ intended for scholars, teachers, students, pastors, believers, seekers, and othe
 
 ## Related-Awesome-Lists
 
-- ![⭐](https://img.shields.io/github/stars/servusdei2018/awesome-catholic?label=%E2%AD%90) [Awesome Catholic (servusdei2018)](https://github.com/servusdei2018/awesome-catholic) - Another well-maintained curated list of open-source Catholic projects. By Nate.
+- ![⭐](https://img.shields.io/github/stars/servusdei2018/awesome-catholic?label=%E2%AD%90) [Awesome Catholic (servusdei2018)](https://github.com/servusdei2018/awesome-catholic) - Another well-maintained curated list of open-source Catholic projects, and the starting point for this one (see [Credits](#credits)). By Nathanael Bracy.
 - ![⭐](https://img.shields.io/github/stars/historical-theology/awesome-theology?label=%E2%AD%90) [Awesome Theology](https://github.com/historical-theology/awesome-theology) - A curated list of open source software for Catholic theology. By Corey Stephan.
 - ![⭐](https://img.shields.io/github/stars/awesome-bible/awesome-bible.github.io?label=%E2%AD%90) [Awesome Bible](https://github.com/awesome-bible/awesome-bible.github.io) - A curated list of awesome resources and websites about the Bible and topics related to it.
 
@@ -291,3 +296,7 @@ Projects that appear no longer actively maintained (no commits in 3+ years) or w
 - ![LilyPond](https://img.shields.io/badge/language-LilyPond-green) ![⭐](https://img.shields.io/github/stars/komputerwiz/schola-cantorum?label=%E2%AD%90) [schola-cantorum](https://github.com/komputerwiz/schola-cantorum) - GABC and LilyPond encodings of Gregorian chant ordinaries, propers, hymns, and antiphons for the Catholic Latin Mass, with templates for producing worship aids. By Matthew Barry. <!-- origin: Data -->
 - ![Shell](https://img.shields.io/badge/language-Shell-green) ![⭐](https://img.shields.io/github/stars/RaynardGerraldo/vul-dra?label=%E2%AD%90) [vul-dra](https://github.com/RaynardGerraldo/vul-dra/) - Side by side translation of the Latin Vulgate and the Douay Rheims bible. By Ray. <!-- origin: Command Line -->
 - ![HTML](https://img.shields.io/badge/language-HTML-green) ![⭐](https://img.shields.io/github/stars/edsonbittencourt/tesourofieis?label=%E2%AD%90) [edsonbittencourt/tesourofieis](https://github.com/edsonbittencourt/tesourofieis) - Space dedicated to prayer, exhibition and preservation of the holy traditions of the Catholic Church. By Edson Bittencourt. <!-- origin: Data -->
+
+## Credits
+
+This list started from [servusdei2018/awesome-catholic](https://github.com/servusdei2018/awesome-catholic), created by Nathanael (Nate) Bracy in 2020, and has been building on it since October 2025. It was set up as a separate repository rather than a GitHub fork, so we gratefully acknowledge the original here. Please visit it too: it is still actively maintained.
