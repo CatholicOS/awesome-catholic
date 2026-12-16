@@ -92,6 +92,17 @@ class ListsTest(unittest.TestCase):
             after = {n: (Path(d) / n).read_bytes() for n in lists.LIST_FILES}
             self.assertEqual(before, after)
 
+    def test_failed_save_changes_nothing(self):
+        with tempfile.TemporaryDirectory() as d:
+            for n in lists.LIST_FILES:
+                (Path(d) / n).write_text("old", encoding="utf-8")
+            docs = {n: ["new"] for n in lists.LIST_FILES}
+            docs[lists.ATTIC_FILE] = ["\ud800"]          # can't be written as UTF-8
+            with self.assertRaises(UnicodeEncodeError):
+                lists.save(docs, Path(d))
+            self.assertEqual({p.name: p.read_text(encoding="utf-8") for p in Path(d).iterdir()},
+                             {n: "old" for n in lists.LIST_FILES})
+
     def test_unknown_sections_hold_entries_but_notes_do_not(self):
         doc = DOC + ["## Games", "", "- [g](https://github.com/o/g) - G.", "",
                      "## Credits", "", "- [c](https://github.com/o/c) - C.", ""]

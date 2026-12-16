@@ -36,6 +36,9 @@ GitHub API.
    ```bash
    ./scripts/audit.py --apply
    ```
+   If it is interrupted or ends with anything other than exit code `0` or `2`,
+   an entry may be missing or in two files: restore the lists with
+   `git checkout -- README.md EMERGING.md WEBSITES.md ATTIC.md` and run it again.
    - Stale → Attic moves append an `<!-- origin: <Section> -->` marker so the
      entry can later be revived to the right place. Revivals strip that marker
      and restore the entry to its origin section. A missing section is created,

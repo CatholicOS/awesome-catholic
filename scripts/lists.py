@@ -73,8 +73,17 @@ def load(root: Path = REPO_ROOT) -> Docs:
 
 
 def save(docs: Docs, root: Path = REPO_ROOT) -> None:
-    for name, lines in docs.items():
-        (Path(root) / name).write_text("\n".join(lines), encoding="utf-8")
+    """Write every file in full under a temporary name before replacing any, so
+    a failed write can't leave half of a move behind."""
+    temps = {Path(root) / name: Path(root) / f".{name}.tmp" for name in docs}
+    try:
+        for temp, lines in zip(temps.values(), docs.values()):
+            temp.write_text("\n".join(lines), encoding="utf-8")
+        for path, temp in temps.items():
+            os.replace(temp, path)
+    finally:
+        for temp in temps.values():
+            temp.unlink(missing_ok=True)
 
 
 # ------------------------------------------------------------- parsing
