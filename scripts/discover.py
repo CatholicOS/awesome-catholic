@@ -245,36 +245,43 @@ def detect_repo() -> str | None:
     return match.group(1) if match else None
 
 
-def open_pr_repos(repo: str | None) -> set[str]:
+def open_pr_repos(repo: str | None) -> tuple[set[str], list[str]]:
     """``owner/repo`` links already proposed (added) in any open pull request.
 
     Scanning open PRs prevents re-suggesting a project whose adding PR has not
     been merged yet — without this, every run until merge would stack a
     duplicate PR for the same find.
+
+    Also returns an error for each check that failed. The links found by the
+    other checks are kept.
     """
     if not repo:
-        return set()
+        return set(), []
     try:
         pulls = api_get(f"/repos/{repo}/pulls", {"state": "open", "per_page": "100"})
-    except FETCH_ERRORS:
-        return set()
+    except FETCH_ERRORS as exc:
+        return set(), [f"could not list open PRs: {exc}"]
     if not isinstance(pulls, list):
-        return set()
+        return set(), ["could not list open PRs: unexpected response"]
 
     found: set[str] = set()
+    errors: list[str] = []
     for pr in pulls:
         number = pr.get("number")
         if number is None:
             continue
         try:
             files = api_get(f"/repos/{repo}/pulls/{number}/files", {"per_page": "100"})
-        except FETCH_ERRORS:
+        except FETCH_ERRORS as exc:
+            errors.append(f"could not read the files of open PR #{number}: {exc}")
             continue
         if not isinstance(files, list):
+            errors.append(f"could not read the files of open PR #{number}: "
+                          "unexpected response")
             continue
         for f in files:
             found |= repos_in_text(f.get("patch") or "", plus_only=True)
-    return found
+    return found, errors
 
 
 def parse_ts(value: str) -> datetime | None:
@@ -290,8 +297,12 @@ def parse_ts(value: str) -> datetime | None:
 def discover(args: argparse.Namespace) -> tuple[list[dict], list[str]]:
     keywords = load_keywords(args.keywords)
     already = repos_in_text(args.readme.read_text(encoding="utf-8"))
+    errors: list[str] = []
     if args.exclude_open_prs:
-        already |= open_pr_repos(detect_repo())
+        proposed, errors = open_pr_repos(detect_repo())
+        already |= proposed
+        for error in errors:
+            print(f"  warning: {error}", file=sys.stderr)
     cutoff = datetime.now(timezone.utc) - timedelta(days=30 * args.inactive_months)
 
     # Filter in the search itself, so that repos we would drop anyway don't use
@@ -301,7 +312,6 @@ def discover(args: argparse.Namespace) -> tuple[list[dict], list[str]]:
         filters += " archived:false"
 
     candidates: dict[str, dict] = {}
-    errors: list[str] = []
     for i, query in enumerate(keywords):
         if not args.quiet:
             print(f"searching: {query}", file=sys.stderr)
@@ -339,8 +349,8 @@ def render_markdown(results: list[dict], errors: list[str]) -> str:
     lines: list[str] = []
     if errors:
         lines += [
-            f"> ⚠️ {len(errors)} search(es) failed (possible rate limiting); "
-            "results may be incomplete.",
+            f"> ⚠️ {len(errors)} request(s) failed (possible rate limiting); "
+            "results may be incomplete or already proposed in an open PR.",
             "",
         ]
     if not results:
@@ -420,8 +430,8 @@ def main() -> None:
     # Signal a degraded run so callers (e.g. the scheduled agent) don't mistake
     # a rate-limited sweep for "nothing new."
     if errors:
-        print(f"warning: {len(errors)} search(es) failed; results may be "
-              "incomplete.", file=sys.stderr)
+        print(f"warning: {len(errors)} request(s) failed; results may be "
+              "incomplete or already proposed in an open PR.", file=sys.stderr)
         sys.exit(2)
 
 
