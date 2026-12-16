@@ -165,6 +165,7 @@ def plan_moves(docs, status, now, months=36, revive_months=12):
                     flags.append(f"{name}: revivable but already listed in {dst}")
                     continue
                 moves.append(Move(ident, name, f, dst, origin, f"{st.stars} stars"))
+                present[dst].add(ident)
                 continue
             if stale and e.section not in EXCLUDE:
                 if ident in present[ATTIC_FILE]:
@@ -177,6 +178,7 @@ def plan_moves(docs, status, now, months=36, revive_months=12):
                     flags.append(f"{name}: has {st.stars} stars but already listed in {README}")
                     continue
                 moves.append(Move(ident, name, f, README, e.section, f"{st.stars} stars"))
+                present[README].add(ident)
     return Plan(moves, flags, errors, sites)
 
 

@@ -1,3 +1,5 @@
+import contextlib
+import io
 import sys
 import tempfile
 import unittest
@@ -75,6 +77,23 @@ class SortTest(unittest.TestCase):
         new, _, _ = sort.sort_lines(src, COUNTS.get)
         self.assertEqual([x for x in new[3:] if x],
                          [entry("o/b"), entry("o/a"), "  A second paragraph."])
+
+    def test_main_sorts_and_badges_every_file(self):
+        api = {"https://api.github.com/repos/o/a": {"stargazers_count": 1, "stars_count": 99},
+               "https://codeberg.org/api/v1/repos/o/b": {"stars_count": 5}}
+        berg = "- [o/b](https://codeberg.org/o/b) - d"
+        with tempfile.TemporaryDirectory() as d:
+            for n in lists.LIST_FILES:
+                (Path(d) / n).write_text("\n".join(self.lines(entry("o/a", badge=False), berg)))
+            with mock.patch.object(sort, "api_get", api.__getitem__), \
+                    mock.patch.object(sort, "_stars", {}), \
+                    mock.patch.object(sys, "argv", ["sort.py", "--root", d]), \
+                    contextlib.redirect_stdout(io.StringIO()):
+                sort.main()
+            for n in lists.LIST_FILES:
+                got = [x for x in (Path(d) / n).read_text().split("\n") if x.startswith("- ")]
+                self.assertIn("[o/b]", got[0], n)
+                self.assertEqual(got[1], entry("o/a"), n)
 
 
 if __name__ == "__main__":

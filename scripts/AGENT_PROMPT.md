@@ -23,6 +23,10 @@ same for both: `EMERGING.md` is a curated list, not an index of every match.
 1. **Sync.** Ensure you are on an up-to-date `main`:
    `git checkout main && git pull --ff-only`.
 
+   Then look for an open PR from a `discovery/*` branch. If there is one, check
+   out its branch, merge `main` into it, and work there instead of opening a
+   second PR. The projects it already adds count towards the 15 below.
+
 2. **Discover.** Run the discovery script and read its JSON:
    ```bash
    ./scripts/discover.py --format json --min-stars 1
@@ -124,11 +128,15 @@ same for both: `EMERGING.md` is a curated list, not an index of every match.
    - Note non-Catholic-but-adjacent caveats honestly, as existing entries do
      (see the BibleGPT entry).
 
-5. **If nothing qualifies**, open a PR only if you have at least 20 new
-   rejections to save; title it "Record reviewed projects". With fewer, stop
-   without a PR and say that no new projects were found.
+5. **If nothing qualifies:**
+   - If a discovery PR is already open, add your new rejections to it.
+   - If not, open a PR only if you have at least 20 new rejections to save, and
+     title it "Record reviewed projects". With fewer, stop without a PR and say
+     that no new projects were found.
 
-6. **Open the PR** when you have at least one good entry:
+6. **Open the PR** when you have at least one good entry. If a discovery PR is
+   already open, commit and push to its branch instead, and update its title and
+   body to cover everything it now contains. Otherwise:
    ```bash
    git checkout -b discovery/YYYY-MM-DD
    # edit README.md, EMERGING.md and scripts/rejected.txt

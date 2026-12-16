@@ -1,3 +1,4 @@
+import argparse
 import sys
 import tempfile
 import unittest
@@ -50,6 +51,30 @@ class DiscoverTest(unittest.TestCase):
     def test_unknown_repo_is_reported(self):
         found, errors = discover.open_pr_repos(None)
         self.assertEqual((found, len(errors)), (set(), 1))
+
+    def test_link_in_a_rejection_reason_is_not_rejected(self):
+        line = "https://github.com/me/copy | 2026-12-16 | fork of https://github.com/good/original"
+        with tempfile.TemporaryDirectory() as d:
+            make(d, line + "\n")
+            known = discover.known_repos(Path(d))
+        self.assertIn("me/copy", known)
+        self.assertNotIn("good/original", known)
+        self.assertEqual(discover.repos_in_text("+" + line, plus_only=True), {"me/copy"})
+
+    def test_discover_skips_known_and_proposed_projects(self):
+        found = [{"fullName": n, "stargazersCount": 1, "pushedAt": "2999-01-01T00:00:00Z"}
+                 for n in ("O/R1", "o/rejected", "o/proposed", "o/new")]
+        with tempfile.TemporaryDirectory() as d:
+            make(d, "https://github.com/o/rejected | 2026-12-16 | coursework\n")
+            (Path(d) / "kw.txt").write_text("catholic\n")
+            args = argparse.Namespace(
+                root=Path(d), keywords=Path(d) / "kw.txt", exclude_open_prs=True, min_stars=1,
+                inactive_months=24, no_archived=True, no_forks=True, limit=10, sort="stars",
+                sleep=0, quiet=True)
+            with mock.patch.object(discover, "open_pr_repos", return_value=({"o/proposed"}, [])), \
+                    mock.patch.object(discover, "search_repos", return_value=(found, None)):
+                results, errors = discover.discover(args)
+        self.assertEqual(([r["fullName"] for r in results], errors), (["o/new"], []))
 
 
 if __name__ == "__main__":

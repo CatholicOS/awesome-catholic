@@ -1,7 +1,11 @@
+import contextlib
+import io
 import sys
+import tempfile
 import unittest
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
 import audit  # noqa: E402
@@ -156,6 +160,49 @@ class AuditTest(unittest.TestCase):
         d = docs(readme=[e("o/a")], emerging=[e("o/a")])
         p = self.plan(d, {"gh:o/a": S(1, months_ago(50), False)})
         self.assertEqual((len(p.moves), len(p.flags)), (1, 1))
+
+    def test_two_moves_into_one_file_are_flagged(self):
+        marked = e("o/a", extra=" <!-- origin: APIs -->")
+        for d in (docs(emerging=[e("o/a")], attic=[marked]), docs(attic=[marked, marked])):
+            p = self.plan(d, {"gh:o/a": S(4, months_ago(1), False)})
+            self.assertEqual((len(p.moves), len(p.flags)), (1, 1))
+
+    def test_stale_but_already_in_the_attic_is_flagged(self):
+        d = docs(readme=[e("o/a")], attic=[e("o/a")])
+        p = self.plan(d, {"gh:o/a": S(4, months_ago(50), False)})
+        self.assertEqual((p.moves, len(p.flags)), ([], 1))
+
+    def run_main(self, d, api, *argv):
+        def api_get(url):
+            return api[url.split("/repos/")[1]]
+        with tempfile.TemporaryDirectory() as root:
+            lists.save(d, Path(root))
+            with mock.patch.object(audit, "api_get", api_get), \
+                    mock.patch.object(audit, "token", lambda: "t"), \
+                    mock.patch.object(sys, "argv", ["audit.py", "--root", root, *argv]), \
+                    contextlib.redirect_stdout(io.StringIO()), \
+                    contextlib.redirect_stderr(io.StringIO()), \
+                    self.assertRaises(SystemExit) as cm:
+                audit.main()
+            return lists.load(Path(root)), cm.exception.code
+
+    def test_main_applies_moves_from_api_answers(self):
+        now = datetime.now(timezone.utc).isoformat()
+        d = docs(readme=[e("o/arch", extra=",\nsecond line."), e("o/fails")],
+                 emerging=[e("o/berg", "codeberg.org")])
+        api = {"o/arch": {"stargazers_count": 9, "pushed_at": now, "archived": True},
+               "o/berg": {"stars_count": 3, "updated_at": now}}
+        same, code = self.run_main(d, api)
+        self.assertEqual((same, code), (d, 2))          # a report changes nothing
+        new, code = self.run_main(d, api, "--apply")
+        self.assertEqual(code, 2)                       # one lookup failed
+        self.assertEqual([x.lines for x in lists.entries(new[lists.README])],
+                         [[e("o/fails")], [e("o/berg", "codeberg.org")]])
+        self.assertEqual([x.lines for x in lists.entries(new[lists.ATTIC_FILE])],
+                         [[e("o/arch", extra=","), "second line. <!-- origin: APIs -->"]])
+        self.assertNotIn("## APIs", new[lists.EMERGING])
+        api["o/fails"] = {"stargazers_count": 1, "pushed_at": now}
+        self.assertEqual(self.run_main(d, api)[1], 0)
 
 
 if __name__ == "__main__":

@@ -110,6 +110,11 @@ class ListsTest(unittest.TestCase):
         new, _ = lists.remove_entry(new, "gh:o/w")
         self.assertFalse(any("Faith" in x for x in lists.drop_empty_sections(new)))
 
+    def test_entry_keeps_tabbed_paragraph_and_hash_text(self):
+        doc = ["## APIs", "", "- [a](https://github.com/o/a) - A,", "#1 in Italy.", "",
+               "\tMore on A.", "", "### Sub", ""]
+        self.assertEqual([x.lines for x in lists.entries(doc)], [doc[2:6]])
+
 
 if __name__ == "__main__":
     unittest.main()

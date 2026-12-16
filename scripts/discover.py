@@ -46,6 +46,8 @@ import lists
 
 REPO_ROOT = lists.REPO_ROOT
 REJECTED_FILE = "scripts/rejected.txt"
+# "https://github.com/owner/repo | date | reason", also as an added diff line.
+REJECTED_LINE_RE = re.compile(r"\+?\s*https?://\S+\s*\|")
 DEFAULT_KEYWORDS = Path(__file__).resolve().parent / "keywords.txt"
 
 # Anything that can go wrong while fetching or decoding a response, including a
@@ -150,6 +152,8 @@ def repos_in_text(text: str, plus_only: bool = False) -> set[str]:
     for line in text.splitlines():
         if plus_only and not (line.startswith("+") and not line.startswith("+++")):
             continue
+        if REJECTED_LINE_RE.match(line):
+            line = line.split("|", 1)[0]     # the reason may link to other repos
         for match in GH_LINK_RE.findall(line):
             repo = normalize_repo(match)
             owner, _, name = repo.partition("/")

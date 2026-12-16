@@ -107,11 +107,11 @@ def entries(lines: list[str]) -> list[Entry]:
             section = line[3:].strip()
         elif section and is_entry_section(section) and line.startswith("- "):
             j = i + 1
-            while j < len(lines) and not lines[j].startswith(("- ", "#")):
+            while j < len(lines) and not re.match(r"- |#{1,6} ", lines[j]):
                 # A blank line ends the entry, unless an indented paragraph
                 # follows: in Markdown that still belongs to the bullet.
                 if not lines[j].strip() and not (
-                        j + 1 < len(lines) and lines[j + 1].startswith("  ")
+                        j + 1 < len(lines) and lines[j + 1].startswith(("  ", "\t"))
                         and lines[j + 1].strip()):
                     break
                 j += 1
