@@ -6,3 +6,11 @@
 #   https://github.com/owner/repo | 2026-12-16 | short reason
 #
 # Delete a line to make the project eligible again.
+https://github.com/aldrinzigmundv/librum | 2026-12-16 | generic Christian Bible app, not Catholic-specific
+https://github.com/iethree/liturgy-of-the-hours | 2026-12-16 | draws on Book of Common Prayer/RCL (Anglican/Protestant), not Catholic
+https://github.com/joe2sure/Faith-App | 2026-12-16 | README is default Flutter boilerplate; no evidence of real functionality
+https://github.com/Mohamed-Rafat-Safan/Islamic-App | 2026-12-16 | Islamic app (dhikr/rosary look-alike)
+https://github.com/HaithamAbuDraz/Azkari | 2026-12-16 | Islamic supplications site (look-alike)
+https://github.com/WHots/RosaryAC-rs | 2026-12-16 | security tool sharing a name
+https://github.com/typiconman/ponomar | 2026-12-16 | Orthodox liturgics suite, not Catholic
+https://github.com/gbj/venite | 2026-12-16 | Anglican-oriented liturgy format (Venite)
