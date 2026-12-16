@@ -2,7 +2,8 @@
 """Discover candidate Catholic projects on GitHub for the awesome-catholic list.
 
 Runs a set of GitHub searches (see ``keywords.txt``), drops anything already
-linked from ``README.md`` *or* already proposed in an open pull request,
+linked from any of the four list files, already rejected
+(``scripts/rejected.txt``), *or* already proposed in an open pull request,
 applies basic quality filters (stars, recency, archived/fork status), and
 prints the remaining candidates as a Markdown review list or as JSON.
 
@@ -41,8 +42,10 @@ import urllib.request
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-REPO_ROOT = Path(__file__).resolve().parent.parent
-DEFAULT_README = REPO_ROOT / "README.md"
+import lists  # noqa: E402
+
+REPO_ROOT = lists.REPO_ROOT
+REJECTED_FILE = "scripts/rejected.txt"
 DEFAULT_KEYWORDS = Path(__file__).resolve().parent / "keywords.txt"
 
 # Anything that can go wrong while fetching or decoding a response, including a
@@ -153,6 +156,19 @@ def repos_in_text(text: str, plus_only: bool = False) -> set[str]:
             if owner in NON_REPO_OWNERS or not name:
                 continue
             found.add(repo)
+    return found
+
+
+def known_repos(root: Path) -> set[str]:
+    """Repositories linked in the four list files or in the rejected list."""
+    found: set[str] = set()
+    for lines in lists.load(root).values():
+        found |= repos_in_text("\n".join(lines))
+    rejected = Path(root) / REJECTED_FILE
+    if rejected.is_file():
+        kept = [l for l in rejected.read_text(encoding="utf-8").splitlines()
+                if l.strip() and not l.lstrip().startswith("#")]
+        found |= repos_in_text("\n".join(kept))
     return found
 
 
@@ -296,7 +312,7 @@ def parse_ts(value: str) -> datetime | None:
 
 def discover(args: argparse.Namespace) -> tuple[list[dict], list[str]]:
     keywords = load_keywords(args.keywords)
-    already = repos_in_text(args.readme.read_text(encoding="utf-8"))
+    already = known_repos(args.root)
     errors: list[str] = []
     if args.exclude_open_prs:
         proposed, errors = open_pr_repos(detect_repo())
@@ -386,8 +402,8 @@ def result_limit(value: str) -> int:
 def main() -> None:
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--readme", type=Path, default=DEFAULT_README,
-                        help="path to the list README (default: repo README.md)")
+    parser.add_argument("--root", type=Path, default=REPO_ROOT,
+                        help="directory holding the list files (default: the repository)")
     parser.add_argument("--keywords", type=Path, default=DEFAULT_KEYWORDS,
                         help="path to the keywords file")
     parser.add_argument("--limit", type=result_limit, default=500,
@@ -413,8 +429,7 @@ def main() -> None:
                         help="suppress progress output on stderr")
     args = parser.parse_args()
 
-    if not args.readme.exists():
-        sys.exit(f"error: README not found at {args.readme}")
+    lists.load(args.root)   # exits with a clear error if a list file is missing
     if not args.keywords.exists():
         sys.exit(f"error: keywords file not found at {args.keywords}")
 
