@@ -1,0 +1,157 @@
+import sys
+import unittest
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
+import audit  # noqa: E402
+import lists  # noqa: E402
+
+NOW = datetime(2026, 12, 16, tzinfo=timezone.utc)
+
+
+def months_ago(n):
+    return NOW - timedelta(days=int(n * 30.44))
+
+
+def e(repo, host="github.com", extra=""):
+    return f"- [{repo}](https://{host}/{repo}) - d{extra}"
+
+
+def doc(**sections):
+    """doc(APIs=[...entries], Attic=[...]) -> lines"""
+    out = ["# T", "", "## Contents", ""]
+    for name, es in sections.items():
+        name = {"Catholic_adjacent": "Catholic-adjacent",
+                "Christian": "Christian and Faith-Related",
+                "Web_Apps": "Web-Apps"}.get(name, name)
+        out += [f"## {name}", ""] + "\n".join(es).split("\n") + [""]
+    return out
+
+
+def docs(readme=(), emerging=(), websites=(), attic=(), section="APIs"):
+    def mk(es, sec=section):
+        return doc(**{sec: list(es)}) if es else ["# T", ""]
+    return {lists.README: mk(readme), lists.EMERGING: mk(emerging),
+            lists.WEBSITES: mk(websites, "Websites"),
+            lists.ATTIC_FILE: mk(attic, "Attic")}
+
+
+def fake(table):
+    calls = []
+
+    def status(ident):
+        calls.append(ident)
+        return table.get(ident)
+    status.calls = calls
+    return status
+
+
+S = audit.Status
+
+
+class AuditTest(unittest.TestCase):
+    def plan(self, d, table):
+        return audit.plan_moves(d, fake(table), NOW)
+
+    def test_promotes_at_three(self):
+        d = docs(emerging=[e("o/a"), e("o/b")])
+        p = self.plan(d, {"gh:o/a": S(3, months_ago(1), False),
+                          "gh:o/b": S(2, months_ago(1), False)})
+        self.assertEqual([(m.ident, m.dst, m.section) for m in p.moves],
+                         [("gh:o/a", lists.README, "APIs")])
+
+    def test_promotes_codeberg(self):
+        d = docs(emerging=[e("o/a", "codeberg.org")])
+        p = self.plan(d, {"cb:o/a": S(4, months_ago(1), False)})
+        self.assertEqual(p.moves[0].dst, lists.README)
+
+    def test_readme_never_demotes(self):
+        d = docs(readme=[e("o/a")])
+        self.assertEqual(self.plan(d, {"gh:o/a": S(0, months_ago(1), False)}).moves, [])
+
+    def test_stale_beats_promotion(self):
+        d = docs(emerging=[e("o/a")])
+        p = self.plan(d, {"gh:o/a": S(5, months_ago(40), False)})
+        self.assertEqual((p.moves[0].dst, p.moves[0].section), (lists.ATTIC_FILE, "APIs"))
+        new = audit.apply_plan(d, p)
+        self.assertIn("<!-- origin: APIs -->", "\n".join(new[lists.ATTIC_FILE]))
+
+    def test_archived_goes_to_attic(self):
+        d = docs(readme=[e("o/a")])
+        p = self.plan(d, {"gh:o/a": S(9, months_ago(1), True)})
+        self.assertEqual((p.moves[0].dst, p.moves[0].detail), (lists.ATTIC_FILE, "archived"))
+
+    def test_excluded_sections_do_not_age(self):
+        d = docs(readme=[e("o/a")], emerging=[e("o/b"), e("o/c")], section="Catholic-adjacent")
+        p = self.plan(d, {"gh:o/a": S(9, months_ago(60), False),
+                          "gh:o/b": S(9, months_ago(60), False),
+                          "gh:o/c": S(1, months_ago(60), False)})
+        self.assertEqual([(m.ident, m.dst) for m in p.moves], [("gh:o/b", lists.README)])
+
+    def attic_doc(self, marker="<!-- origin: APIs -->"):
+        return docs(attic=[e("o/a", extra=f" {marker}" if marker else "")])
+
+    def test_revives_by_stars(self):
+        for stars, dst in ((3, lists.README), (2, lists.EMERGING)):
+            d = self.attic_doc()
+            p = self.plan(d, {"gh:o/a": S(stars, months_ago(2), False)})
+            self.assertEqual((p.moves[0].dst, p.moves[0].section), (dst, "APIs"))
+            new = audit.apply_plan(d, p)
+            self.assertNotIn("origin:", "\n".join(new[dst]))
+
+    def test_hysteresis(self):
+        p = self.plan(self.attic_doc(), {"gh:o/a": S(9, months_ago(20), False)})
+        self.assertEqual(p.moves, [])
+
+    def test_bad_origin_is_flagged(self):
+        for marker in ("", "<!-- origin: Nowhere -->"):
+            p = self.plan(self.attic_doc(marker), {"gh:o/a": S(9, months_ago(1), False)})
+            self.assertEqual((p.moves, len(p.flags)), ([], 1))
+
+    def test_duplicate_is_flagged(self):
+        d = docs(emerging=[e("o/a")], readme=[e("o/a")])
+        p = self.plan(d, {"gh:o/a": S(5, months_ago(1), False)})
+        self.assertEqual((p.moves, len(p.flags)), ([], 1))
+
+    def test_failed_lookup_stays(self):
+        p = self.plan(docs(readme=[e("o/a")]), {})
+        self.assertEqual((p.moves, p.errors), ([], 1))
+
+    def test_websites_never_move(self):
+        st = fake({})
+        d = docs(websites=["- [s](https://example.org/x) - d", e("o/a")])
+        audit.plan_moves(d, st, NOW)
+        self.assertEqual(st.calls, [])
+
+    def test_misplaced_website_is_flagged(self):
+        d = docs(readme=["- [s](https://example.org/x) - d"])
+        p = self.plan(d, {})
+        self.assertEqual((p.moves, len(p.flags)), ([], 1))
+
+    def test_apply_keeps_every_entry(self):
+        d = docs(readme=[e("o/old"), e("o/keep")], emerging=[e("o/up", extra=",\nmore text."), e("o/low")],
+                 attic=[e("o/back", extra=" <!-- origin: APIs -->")])
+        table = {"gh:o/old": S(5, months_ago(50), False), "gh:o/keep": S(5, months_ago(1), False),
+                 "gh:o/up": S(7, months_ago(1), False), "gh:o/low": S(1, months_ago(1), False),
+                 "gh:o/back": S(1, months_ago(1), False)}
+        p = self.plan(d, table)
+        self.assertEqual(len(p.moves), 3)
+        new = audit.apply_plan(d, p)
+
+        def idents(ds):
+            return sorted(lists.primary(x.lines[0])[0] for f in ds for x in lists.entries(ds[f]))
+        self.assertEqual(idents(new), idents(d))
+        self.assertEqual(len(idents(new)), len(set(idents(new))))
+        text = "\n".join("\n".join(v) for v in new.values())
+        self.assertIn(",\nmore text.", text)
+        self.assertEqual(d[lists.README][4:6][0], "## APIs")     # input unchanged
+
+    def test_site_links_reads_all_files(self):
+        d = docs(readme=["- [a](https://a.example/) - d"], emerging=["- [b](https://b.example/) - d"],
+                 websites=["- [c](https://c.example/) - d"], attic=["- [d](https://d.example/) - d"])
+        self.assertEqual(len(audit.site_links(d)), 4)
+
+
+if __name__ == "__main__":
+    unittest.main()
