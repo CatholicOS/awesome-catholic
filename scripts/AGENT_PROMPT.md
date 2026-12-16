@@ -117,7 +117,7 @@ far better to add three solid entries than ten dubious ones.
 End the commit message with:
 
 ```
-Co-Authored-By: Claude Opus 4.7 (1M context) <noreply@anthropic.com>
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
 ```
 
 End the PR body with:
