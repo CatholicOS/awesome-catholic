@@ -1,6 +1,6 @@
 # Splitting the list into four files
 
-Status: draft, awaiting approval.
+Status: approved by the maintainer on 2026-12-16.
 
 ## Why
 
