@@ -1,0 +1,91 @@
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
+import lists  # noqa: E402
+
+DOC = """# T
+
+[x](EMERGING.md)
+
+## Contents
+
+- [APIs](#apis)
+- [Data](#data)
+
+## APIs
+
+- [one](https://github.com/o/one) - First,
+continued here.
+- [site](https://example.org/a_(b)) - Site.
+
+## Data
+
+- [two](https://codeberg.org/o/two) - Second.
+""".split("\n")
+
+
+class ListsTest(unittest.TestCase):
+    def test_entries(self):
+        es = lists.entries(DOC)
+        self.assertEqual([e.section for e in es], ["APIs", "APIs", "Data"])
+        self.assertEqual(len(es[0].lines), 2)
+
+    def test_primary(self):
+        ids = [lists.primary(e.lines[0])[0] for e in lists.entries(DOC)]
+        self.assertEqual(ids, ["gh:o/one", "url:https://example.org/a_(b)", "cb:o/two"])
+
+    def test_remove_takes_continuation_lines(self):
+        new, got = lists.remove_entry(DOC, "gh:o/one")
+        self.assertEqual(len(got), 2)
+        self.assertFalse(any("First," in l or "continued here" in l for l in new))
+
+    def test_add_to_existing_section(self):
+        new = lists.add_entry(DOC, "Data", ["- [n](https://github.com/o/n) - New."])
+        es = [e for e in lists.entries(new) if e.section == "Data"]
+        self.assertEqual(es[-1].lines[0], "- [n](https://github.com/o/n) - New.")
+
+    def test_add_creates_section_in_order(self):
+        new = lists.add_entry(DOC, "Web-Apps", ["- [w](https://github.com/o/w) - W."])
+        heads = [l for l in new if l.startswith("## ")]
+        self.assertEqual(heads, ["## Contents", "## APIs", "## Web-Apps", "## Data"])
+        c = [l for l in new if l.startswith("- [") and "(#" in l]
+        self.assertEqual(c, ["- [APIs](#apis)", "- [Web Apps](#web-apps)", "- [Data](#data)"])
+
+    def test_add_creates_intro(self):
+        new = lists.add_entry(DOC, "Catholic-adjacent", ["- [w](https://github.com/o/w) - W."])
+        self.assertIn(lists.SECTION_INTROS["Catholic-adjacent"], new)
+        self.assertIn("- [Catholic-adjacent](#catholic-adjacent)", new)
+
+    def test_drop_empty_sections(self):
+        doc = DOC + ["", "## Credits", "", "Thanks to everyone.", ""]
+        doc = ["## What We Include", "", "Text.", ""] + doc
+        new, _ = lists.remove_entry(doc, "cb:o/two")
+        new = lists.drop_empty_sections(new)
+        self.assertNotIn("## Data", new)
+        self.assertNotIn("- [Data](#data)", new)
+        self.assertIn("## Credits", new)
+        self.assertIn("## What We Include", new)
+        self.assertIn("## APIs", new)
+
+    def test_load_missing_file(self):
+        with tempfile.TemporaryDirectory() as d:
+            (Path(d) / "README.md").write_text("x")
+            with self.assertRaises(SystemExit) as cm:
+                lists.load(Path(d))
+            self.assertIn("EMERGING.md", str(cm.exception))
+
+    def test_save_round_trip(self):
+        with tempfile.TemporaryDirectory() as d:
+            for n in lists.LIST_FILES:
+                (Path(d) / n).write_text("\n".join(DOC), encoding="utf-8")
+            before = {n: (Path(d) / n).read_bytes() for n in lists.LIST_FILES}
+            lists.save(lists.load(Path(d)), Path(d))
+            after = {n: (Path(d) / n).read_bytes() for n in lists.LIST_FILES}
+            self.assertEqual(before, after)
+
+
+if __name__ == "__main__":
+    unittest.main()

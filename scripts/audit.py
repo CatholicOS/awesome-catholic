@@ -57,75 +57,16 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from urllib.parse import urlsplit, urlunsplit
 
+from lists import CB, GH, IMG, LINK, api_get, primary, token  # noqa: F401
+
 REPO_ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_README = REPO_ROOT / "README.md"
 
-IMG = re.compile(r"!\[[^\]]*\]\([^)]*\)")
-# [name](url "optional title"). The URL may contain balanced parentheses, e.g.
-# .../wiki/Church_(building); a quoted title may contain any.
-LINK = re.compile(
-    r"\[([^\]]+)\]\(\s*(https?://(?:[^()\s]|\([^()\s]*\))+)"
-    r"""(?:\s+(?:"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\([^()]*\)))?\s*\)""")
-GH = re.compile(r"github\.com/([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)", re.I)
-CB = re.compile(r"codeberg\.org/([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)", re.I)
 ORIGIN = re.compile(r"\s*<!--\s*origin:\s*(.+?)\s*-->\s*$")
 
 ATTIC = "Attic"
 # Sections whose entries are never auto-moved into the Attic by age.
 EXCLUDE = {"Contents", ATTIC, "Christian and Faith-Related", "Catholic-adjacent"}
-
-
-@functools.lru_cache(maxsize=1)
-def token():
-    """A GitHub token from the environment, the gh CLI, or git's credential
-    helper — so the script self-authenticates wherever credentials exist.
-    Resolved once and cached (credential probing can spawn subprocesses)."""
-    env = os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN")
-    if env == "proxy-injected":
-        return None  # proxy injects the real token; don't pass the sentinel or run fallbacks
-    if env:
-        return env
-    try:
-        p = subprocess.run(["gh", "auth", "token"], capture_output=True,
-                            text=True, timeout=10)
-        if p.returncode == 0 and p.stdout.strip():
-            return p.stdout.strip()
-    except Exception:
-        pass
-    try:
-        p = subprocess.run(["git", "credential", "fill"], capture_output=True,
-                           text=True, timeout=10,
-                           input="protocol=https\nhost=github.com\n\n")
-        for line in p.stdout.splitlines():
-            if line.startswith("password="):
-                return line[len("password="):] or None
-    except Exception:
-        pass
-    return None
-
-
-def api_get(url):
-    req = urllib.request.Request(url)
-    req.add_header("User-Agent", "awesome-catholic-audit")
-    req.add_header("Accept", "application/vnd.github+json")
-    if token() and "api.github.com" in url:
-        req.add_header("Authorization", f"Bearer {token()}")
-    with urllib.request.urlopen(req, timeout=30) as r:
-        return json.loads(r.read().decode())
-
-
-def primary(line):
-    """Return (identifier, name, url) for the entry's main link, badges stripped."""
-    m = LINK.search(IMG.sub("", line[2:]))
-    if not m:
-        return None, None, None
-    name, url = m.group(1), m.group(2)
-    g, c = GH.search(url), CB.search(url)
-    if g:
-        return "gh:" + g.group(1).removesuffix(".git").lower(), name, url
-    if c:
-        return "cb:" + c.group(1).removesuffix(".git").lower(), name, url
-    return "url:" + url.lower().rstrip("/"), name, url
 
 
 def repo_status(ident):
