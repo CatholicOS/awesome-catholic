@@ -138,10 +138,12 @@ def primary(line: str) -> tuple[str | None, str | None, str | None]:
 
 # --------------------------------------------------------------- moves
 
-def remove_entry(lines: list[str], ident: str) -> tuple[list[str], list[str]]:
-    """(new lines, the removed entry's lines). KeyError if not present."""
+def remove_entry(lines: list[str], ident: str,
+                 section: str | None = None) -> tuple[list[str], list[str]]:
+    """(new lines, the removed entry's lines), looking only in ``section`` if
+    given. KeyError if not present."""
     for e in entries(lines):
-        if primary(e.lines[0])[0] == ident:
+        if primary(e.lines[0])[0] == ident and section in (None, e.section):
             new = lines[:e.start] + lines[e.start + len(e.lines):]
             return new, list(e.lines)
     raise KeyError(ident)
@@ -175,7 +177,8 @@ def _contents_index(lines: list[str], section: str) -> int | None:
 
 def add_entry(lines: list[str], section: str, entry: list[str]) -> list[str]:
     """Append the entry to the end of its section, creating the section (and
-    its Contents line and intro) in SECTIONS order if it doesn't exist."""
+    its Contents line and intro) if it doesn't exist: in SECTIONS order, or
+    after the other sections if it isn't one of them."""
     lines = list(lines)
     r = _section_range(lines, section)
     if r:
@@ -186,7 +189,7 @@ def add_entry(lines: list[str], section: str, entry: list[str]) -> list[str]:
         return lines
 
     # New section: place it before the next section in order, else before the
-    # first heading that isn't a list section, else at the end.
+    # Credits, else at the end.
     order = SECTIONS.index(section) if section in SECTIONS else None
     insert_at = None
     next_section = None
@@ -197,15 +200,7 @@ def add_entry(lines: list[str], section: str, entry: list[str]) -> list[str]:
                 insert_at, next_section = rr[0], later
                 break
     if insert_at is None:
-        for i, name in _headings(lines):
-            if name not in SECTIONS and name != "Contents" and (
-                    _section_range(lines, "Contents") is None
-                    or i > _section_range(lines, "Contents")[0]):
-                # first non-list heading after the Contents block
-                if name in ("What We Include",):
-                    continue
-                insert_at = i
-                break
+        insert_at = next((i for i, name in _headings(lines) if name == "Credits"), None)
     block = [f"## {section}", ""]
     if section in SECTION_INTROS:
         block += [SECTION_INTROS[section], ""]
@@ -219,28 +214,17 @@ def add_entry(lines: list[str], section: str, entry: list[str]) -> list[str]:
 
     # Contents line
     cr = _contents_bounds(lines)
-    if cr and section in SECTIONS:
-        ci = None
-        if next_section:
-            ci = _contents_index(lines, next_section)
+    if cr and section != ATTIC:
+        ci = _contents_index(lines, next_section or "Credits")
         if ci is None:
-            # after the last list-section contents line, or at the list end
-            last = None
-            for i in range(cr[0], cr[1]):
-                if lines[i].startswith("- ["):
-                    last = i
-                    if not any(f"(#{_anchor(s)})" in lines[i] for s in SECTIONS):
-                        ci = i      # first non-section contents line (Attic, Credits)
-                        break
-            if ci is None and last is not None:
-                ci = last + 1
+            listed = [i for i in range(cr[0], cr[1]) if lines[i].startswith("- [")]
+            ci = listed[-1] + 1 if listed else None
         if ci is None:                  # the contents list is empty
             while cr[0] + 1 < len(lines) and not lines[cr[0] + 1].strip():
                 del lines[cr[0] + 1]
             lines[cr[0] + 1:cr[0] + 1] = ["", _contents_line(section), ""]
             return lines
-        if ci is not None:
-            lines.insert(ci, _contents_line(section))
+        lines.insert(ci, _contents_line(section))
     return lines
 
 
@@ -248,7 +232,9 @@ def drop_empty_sections(lines: list[str]) -> list[str]:
     """Remove list sections that have no entries and no text beyond their
     standard intro, together with their Contents lines."""
     lines = list(lines)
-    for section in SECTIONS:
+    for section in [name for _, name in _headings(lines)]:
+        if section == ATTIC or not is_entry_section(section):
+            continue
         r = _section_range(lines, section)
         if not r:
             continue

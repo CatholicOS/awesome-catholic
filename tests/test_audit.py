@@ -204,6 +204,19 @@ class AuditTest(unittest.TestCase):
         api["o/fails"] = {"stargazers_count": 1, "pushed_at": now}
         self.assertEqual(self.run_main(d, api)[1], 0)
 
+    def test_moves_the_copy_from_its_own_section(self):
+        d = docs()
+        d[lists.README] = doc(Catholic_adjacent=["- [a](https://github.com/o/a) - Adjacent."],
+                              Data=["- [a](https://github.com/o/a) - Data."])
+        new = audit.apply_plan(d, self.plan(d, {"gh:o/a": S(1, months_ago(50), False)}))
+        self.assertEqual([x.lines for x in lists.entries(new[lists.ATTIC_FILE])],
+                         [["- [a](https://github.com/o/a) - Data. <!-- origin: Data -->"]])
+
+    def test_entry_without_a_link_is_flagged(self):
+        for f in ("readme", "websites"):
+            p = self.plan(docs(**{f: ["- https://example.org - bare address"]}), {})
+            self.assertEqual((p.moves, len(p.flags)), ([], 1), f)
+
 
 if __name__ == "__main__":
     unittest.main()

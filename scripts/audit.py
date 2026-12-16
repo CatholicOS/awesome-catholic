@@ -136,6 +136,7 @@ def plan_moves(docs, status, now, months=36, revive_months=12):
         for e in lists.entries(docs[f]):
             ident, name, _ = lists.primary(e.lines[0])
             if not ident:
+                flags.append(f"entry without a recognisable link in {f}: {e.lines[0][:80]}")
                 continue
             if f == WEBSITES:
                 sites += 1          # never moved or looked up
@@ -186,7 +187,8 @@ def apply_plan(docs, plan):
     new = {f: list(v) for f, v in docs.items()}
     changed = set()
     for m in plan.moves:
-        new[m.src], entry = lists.remove_entry(new[m.src], m.ident)
+        new[m.src], entry = lists.remove_entry(
+            new[m.src], m.ident, ATTIC if m.src == ATTIC_FILE else m.section)
         if m.dst == ATTIC_FILE:
             entry[-1] = add_origin(entry[-1], m.section)
             section = ATTIC

@@ -115,6 +115,27 @@ class ListsTest(unittest.TestCase):
                "\tMore on A.", "", "### Sub", ""]
         self.assertEqual([x.lines for x in lists.entries(doc)], [doc[2:6]])
 
+    def test_hand_added_sections_are_listed_and_dropped_like_others(self):
+        doc = DOC[:8] + ["- [Credits](#credits)"] + DOC[8:] + ["## Credits", "", "Thanks.", ""]
+        new = lists.add_entry(doc, "Board Games", ["- [g](https://github.com/o/g) - G."])
+        new = lists.add_entry(new, "Comics", ["- [c](https://github.com/o/c) - C."])
+        self.assertEqual([x for x in new if x.startswith("## ")],
+                         ["## Contents", "## APIs", "## Data", "## Board Games", "## Comics",
+                          "## Credits"])
+        self.assertEqual([x for x in new if "](#" in x],
+                         ["- [APIs](#apis)", "- [Data](#data)", "- [Board Games](#board-games)",
+                          "- [Comics](#comics)", "- [Credits](#credits)"])
+        for ident in ("gh:o/g", "gh:o/c"):
+            new, _ = lists.remove_entry(new, ident)
+        self.assertEqual(lists.drop_empty_sections(new), doc)
+
+    def test_remove_entry_from_the_given_section(self):
+        doc = ["## APIs", "", "- [a](https://github.com/o/a) - API.", "",
+               "## Data", "", "- [a](https://github.com/o/a) - Data.", ""]
+        new, got = lists.remove_entry(doc, "gh:o/a", "Data")
+        self.assertEqual(got, [doc[6]])
+        self.assertIn(doc[2], new)
+
 
 if __name__ == "__main__":
     unittest.main()
