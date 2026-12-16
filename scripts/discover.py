@@ -28,6 +28,7 @@ from __future__ import annotations
 
 import argparse
 import functools
+import http.client
 import json
 import os
 import re
@@ -43,6 +44,10 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_README = REPO_ROOT / "README.md"
 DEFAULT_KEYWORDS = Path(__file__).resolve().parent / "keywords.txt"
+
+# Anything that can go wrong while fetching or decoding a response, including a
+# connection that drops part-way through the body. URLError is an OSError.
+FETCH_ERRORS = (OSError, http.client.HTTPException, ValueError)
 
 API_ROOT = "https://api.github.com"
 
@@ -165,7 +170,7 @@ def ensure_auth() -> None:
         if exc.code in (401, 403):
             sys.exit("error: GitHub token was rejected (HTTP "
                      f"{exc.code}). Check GH_TOKEN/GITHUB_TOKEN.")
-    except urllib.error.URLError:
+    except FETCH_ERRORS:
         pass  # transient network issue; let the real queries surface it
 
 
@@ -211,10 +216,8 @@ def search_repos(query: str, limit: int, sort: str,
             except Exception:
                 pass
             return results, f"query failed ({query!r}): HTTP {exc.code} {detail}".strip()
-        except urllib.error.URLError as exc:
-            return results, f"query failed ({query!r}): {exc.reason}"
-        except (TimeoutError, json.JSONDecodeError) as exc:
-            return results, f"query failed ({query!r}): {exc}"
+        except FETCH_ERRORS as exc:
+            return results, f"query failed ({query!r}): {getattr(exc, 'reason', exc)}"
         items = data.get("items", []) if isinstance(data, dict) else []
         results += [normalize_item(it) for it in items]
         # GitHub answers 200 with this flag when a search times out part-way.
@@ -253,7 +256,7 @@ def open_pr_repos(repo: str | None) -> set[str]:
         return set()
     try:
         pulls = api_get(f"/repos/{repo}/pulls", {"state": "open", "per_page": "100"})
-    except (urllib.error.URLError, json.JSONDecodeError):
+    except FETCH_ERRORS:
         return set()
     if not isinstance(pulls, list):
         return set()
@@ -265,7 +268,7 @@ def open_pr_repos(repo: str | None) -> set[str]:
             continue
         try:
             files = api_get(f"/repos/{repo}/pulls/{number}/files", {"per_page": "100"})
-        except (urllib.error.URLError, json.JSONDecodeError):
+        except FETCH_ERRORS:
             continue
         if not isinstance(files, list):
             continue
