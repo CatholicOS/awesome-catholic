@@ -212,6 +212,23 @@ class AuditTest(unittest.TestCase):
         self.assertEqual([x.lines for x in lists.entries(new[lists.ATTIC_FILE])],
                          [["- [a](https://github.com/o/a) - Data. <!-- origin: Data -->"]])
 
+    def test_moves_the_copy_that_qualified(self):
+        # Same project twice in one section: only the second copy qualifies.
+        d = docs(attic=[e("o/a", extra=" First."), e("o/b", extra=" <!-- origin: Data -->"),
+                        e("o/a", extra=" Second. <!-- origin: APIs -->")])
+        new = audit.apply_plan(d, self.plan(d, {i: S(5, months_ago(1), False)
+                                                for i in ("gh:o/a", "gh:o/b")}))
+        self.assertEqual([x.lines for x in lists.entries(new[lists.ATTIC_FILE])],
+                         [[e("o/a", extra=" First.")]])
+        self.assertEqual([(x.section, x.lines) for x in lists.entries(new[lists.README])],
+                         [("APIs", [e("o/a", extra=" Second.")]), ("Data", [e("o/b")])])
+
+        d = docs(emerging=[e("o/a", extra=" First."), e("o/a", extra=" Second.")])
+        answers = iter([None, S(5, months_ago(1), False)])      # first lookup fails
+        new = audit.apply_plan(d, audit.plan_moves(d, lambda _: next(answers), NOW))
+        self.assertEqual([x.lines for x in lists.entries(new[lists.EMERGING])],
+                         [[e("o/a", extra=" First.")]])
+
     def test_entry_without_a_link_is_flagged(self):
         for f in ("readme", "websites"):
             p = self.plan(docs(**{f: ["- https://example.org - bare address"]}), {})

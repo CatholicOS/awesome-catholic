@@ -138,23 +138,27 @@ def primary(line: str) -> tuple[str | None, str | None, str | None]:
 
 # --------------------------------------------------------------- moves
 
-def remove_entry(lines: list[str], ident: str,
-                 section: str | None = None) -> tuple[list[str], list[str]]:
-    """(new lines, the removed entry's lines), looking only in ``section`` if
-    given. KeyError if not present."""
+def remove_entry(lines: list[str], start: int) -> tuple[list[str], list[str]]:
+    """(new lines, the removed entry's lines) for the entry at index ``start``
+    (see Entry), which tells apart two copies of one project. KeyError if no
+    entry starts there."""
     for e in entries(lines):
-        if primary(e.lines[0])[0] == ident and section in (None, e.section):
-            new = lines[:e.start] + lines[e.start + len(e.lines):]
-            return new, list(e.lines)
-    raise KeyError(ident)
+        if e.start == start:
+            return lines[:start] + lines[start + len(e.lines):], list(e.lines)
+    raise KeyError(start)
 
 
 def _label(section: str) -> str:
-    return section if section in SECTION_INTROS else section.replace("-", " ")
+    # Only our own names use a hyphen for a space ("Mobile-Apps").
+    if section in SECTIONS and section not in SECTION_INTROS:
+        return section.replace("-", " ")
+    return section
 
 
 def _anchor(section: str) -> str:
-    return re.sub(r"\s+", "-", section.strip().lower())
+    """The anchor GitHub gives a heading: punctuation goes, then each space
+    becomes a hyphen ("Q & A" -> "q--a")."""
+    return re.sub(r"\s", "-", re.sub(r"[^\w\s-]", "", section.strip().lower()))
 
 
 def _contents_line(section: str) -> str:

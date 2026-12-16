@@ -117,6 +117,7 @@ class Move(NamedTuple):
     dst: str              # file name
     section: str          # destination section, or the origin section for Attic moves
     detail: str           # "archived", a push date, or "N stars"
+    start: int            # index of the entry's first line in src
 
 
 class Plan(NamedTuple):
@@ -165,20 +166,20 @@ def plan_moves(docs, status, now, months=36, revive_months=12):
                 if ident in present[dst]:
                     flags.append(f"{name}: revivable but already listed in {dst}")
                     continue
-                moves.append(Move(ident, name, f, dst, origin, f"{st.stars} stars"))
+                moves.append(Move(ident, name, f, dst, origin, f"{st.stars} stars", e.start))
                 present[dst].add(ident)
                 continue
             if stale and e.section not in EXCLUDE:
                 if ident in present[ATTIC_FILE]:
                     flags.append(f"{name}: stale but already listed in {ATTIC_FILE}")
                     continue
-                moves.append(Move(ident, name, f, ATTIC_FILE, e.section, last))
+                moves.append(Move(ident, name, f, ATTIC_FILE, e.section, last, e.start))
                 present[ATTIC_FILE].add(ident)
             elif f == EMERGING and st.stars >= STAR_THRESHOLD:
                 if ident in present[README]:
                     flags.append(f"{name}: has {st.stars} stars but already listed in {README}")
                     continue
-                moves.append(Move(ident, name, f, README, e.section, f"{st.stars} stars"))
+                moves.append(Move(ident, name, f, README, e.section, f"{st.stars} stars", e.start))
                 present[README].add(ident)
     return Plan(moves, flags, errors, sites)
 
@@ -186,9 +187,13 @@ def plan_moves(docs, status, now, months=36, revive_months=12):
 def apply_plan(docs, plan):
     new = {f: list(v) for f, v in docs.items()}
     changed = set()
+    taken = {}
+    # Take every entry out first, from the bottom up, so that the line numbers
+    # in the plan stay right.
+    for m in sorted(plan.moves, key=lambda m: m.start, reverse=True):
+        new[m.src], taken[m] = lists.remove_entry(new[m.src], m.start)
     for m in plan.moves:
-        new[m.src], entry = lists.remove_entry(
-            new[m.src], m.ident, ATTIC if m.src == ATTIC_FILE else m.section)
+        entry = taken[m]
         if m.dst == ATTIC_FILE:
             entry[-1] = add_origin(entry[-1], m.section)
             section = ATTIC

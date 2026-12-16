@@ -27,6 +27,12 @@ continued here.
 """.split("\n")
 
 
+def at(lines, ident):
+    """Index of the entry with this identifier."""
+    return next(x.start for x in lists.entries(lines)
+                if lists.primary(x.lines[0])[0] == ident)
+
+
 class ListsTest(unittest.TestCase):
     def test_entries(self):
         es = lists.entries(DOC)
@@ -38,7 +44,7 @@ class ListsTest(unittest.TestCase):
         self.assertEqual(ids, ["gh:o/one", "url:https://example.org/a_(b)", "cb:o/two"])
 
     def test_remove_takes_continuation_lines(self):
-        new, got = lists.remove_entry(DOC, "gh:o/one")
+        new, got = lists.remove_entry(DOC, at(DOC, "gh:o/one"))
         self.assertEqual(len(got), 2)
         self.assertFalse(any("First," in l or "continued here" in l for l in new))
 
@@ -62,7 +68,7 @@ class ListsTest(unittest.TestCase):
     def test_drop_empty_sections(self):
         doc = DOC + ["", "## Credits", "", "Thanks to everyone.", ""]
         doc = ["## What We Include", "", "Text.", ""] + doc
-        new, _ = lists.remove_entry(doc, "cb:o/two")
+        new, _ = lists.remove_entry(doc, at(doc, "cb:o/two"))
         new = lists.drop_empty_sections(new)
         self.assertNotIn("## Data", new)
         self.assertNotIn("- [Data](#data)", new)
@@ -107,7 +113,7 @@ class ListsTest(unittest.TestCase):
         name = "Christian and Faith-Related"
         new = lists.add_entry(DOC, name, ["- [w](https://github.com/o/w) - W."])
         self.assertIn("- [Christian and Faith-Related](#christian-and-faith-related)", new)
-        new, _ = lists.remove_entry(new, "gh:o/w")
+        new, _ = lists.remove_entry(new, at(new, "gh:o/w"))
         self.assertFalse(any("Faith" in x for x in lists.drop_empty_sections(new)))
 
     def test_entry_keeps_tabbed_paragraph_and_hash_text(self):
@@ -126,15 +132,28 @@ class ListsTest(unittest.TestCase):
                          ["- [APIs](#apis)", "- [Data](#data)", "- [Board Games](#board-games)",
                           "- [Comics](#comics)", "- [Credits](#credits)"])
         for ident in ("gh:o/g", "gh:o/c"):
-            new, _ = lists.remove_entry(new, ident)
+            new, _ = lists.remove_entry(new, at(new, ident))
         self.assertEqual(lists.drop_empty_sections(new), doc)
 
-    def test_remove_entry_from_the_given_section(self):
+    def test_remove_entry_takes_the_copy_asked_for(self):
         doc = ["## APIs", "", "- [a](https://github.com/o/a) - API.", "",
                "## Data", "", "- [a](https://github.com/o/a) - Data.", ""]
-        new, got = lists.remove_entry(doc, "gh:o/a", "Data")
+        new, got = lists.remove_entry(doc, 6)
         self.assertEqual(got, [doc[6]])
         self.assertIn(doc[2], new)
+        with self.assertRaises(KeyError):
+            lists.remove_entry(doc, 3)
+
+    def test_contents_line_of_hand_added_sections_matches_github(self):
+        for name, line in (("Games!", "- [Games!](#games)"),
+                           ("Q & A", "- [Q & A](#q--a)"),
+                           ("Sci-Fi", "- [Sci-Fi](#sci-fi)"),
+                           ("Città", "- [Città](#città)"),
+                           ("Web-Apps", "- [Web Apps](#web-apps)")):
+            new = lists.add_entry(DOC, name, ["- [w](https://github.com/o/w) - W."])
+            self.assertIn(line, new)
+            new = lists.remove_entry(new, new.index("- [w](https://github.com/o/w) - W."))[0]
+            self.assertNotIn(line, lists.drop_empty_sections(new))
 
 
 if __name__ == "__main__":
