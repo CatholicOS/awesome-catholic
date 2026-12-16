@@ -36,6 +36,8 @@ GitHub API.
    ```bash
    ./scripts/audit.py --apply
    ```
+   Start with no uncommitted changes to the list files (`git status`): the
+   restore below would discard them.
    If it is interrupted or ends with anything other than exit code `0` or `2`,
    an entry may be missing or in two files: restore the lists with
    `git checkout -- README.md EMERGING.md WEBSITES.md ATTIC.md` and run it again.
