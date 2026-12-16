@@ -45,6 +45,12 @@ far better to add three solid entries than ten dubious ones.
      Reject look-alikes: Islamic "rosary/dhikr" apps, Protestant-only Bible
      apps, security tools that merely share a name (e.g. "RosaryAV"), generic
      mirrors, and unrelated `awesome-*` lists.
+     **Academic and research projects count**: don't reject one for being
+     academic, experimental or aimed at scholars, or for having few stars (the
+     search's minimum is enough), when its subject is directly Catholic (e.g.
+     the Vulgate, Church documents, chant, or how AI models handle Catholic
+     doctrine). Coursework that only mentions a Catholic *university* is not a
+     Catholic project.
    - It is a real, usable project (not an empty repo, abandoned experiment,
      homework dump, or spam).
    - It is **not already** in `README.md`. The script filters known links, but
