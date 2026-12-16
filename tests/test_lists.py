@@ -97,6 +97,19 @@ class ListsTest(unittest.TestCase):
                "- [b](https://github.com/o/b) - B.", ""]
         self.assertEqual([e.lines for e in lists.entries(doc)], [doc[2:5], doc[6:7]])
 
+    def test_first_section_fills_an_empty_contents_list(self):
+        new = lists.add_entry(["# T", "", "## Contents", ""], "Data",
+                              ["- [w](https://github.com/o/w) - W."])
+        self.assertEqual(new, ["# T", "", "## Contents", "", "- [Data](#data)", "", "## Data",
+                               "", "- [w](https://github.com/o/w) - W.", ""])
+
+    def test_contents_label_keeps_the_hyphen_of_faith_related(self):
+        name = "Christian and Faith-Related"
+        new = lists.add_entry(DOC, name, ["- [w](https://github.com/o/w) - W."])
+        self.assertIn("- [Christian and Faith-Related](#christian-and-faith-related)", new)
+        new, _ = lists.remove_entry(new, "gh:o/w")
+        self.assertFalse(any("Faith" in x for x in lists.drop_empty_sections(new)))
+
 
 if __name__ == "__main__":
     unittest.main()

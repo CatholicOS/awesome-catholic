@@ -148,7 +148,7 @@ def remove_entry(lines: list[str], ident: str) -> tuple[list[str], list[str]]:
 
 
 def _label(section: str) -> str:
-    return section if section == "Catholic-adjacent" else section.replace("-", " ")
+    return section if section in SECTION_INTROS else section.replace("-", " ")
 
 
 def _anchor(section: str) -> str:
@@ -160,17 +160,15 @@ def _contents_line(section: str) -> str:
 
 
 def _contents_bounds(lines: list[str]) -> tuple[int, int] | None:
-    r = _section_range(lines, "Contents")
-    return r
+    return _section_range(lines, "Contents")
 
 
 def _contents_index(lines: list[str], section: str) -> int | None:
     r = _contents_bounds(lines)
     if not r:
         return None
-    target = _contents_line(section)
     for i in range(r[0], r[1]):
-        if lines[i].strip() == target:
+        if lines[i].rstrip().endswith(f"](#{_anchor(section)})"):
             return i
     return None
 
@@ -236,6 +234,11 @@ def add_entry(lines: list[str], section: str, entry: list[str]) -> list[str]:
                         break
             if ci is None and last is not None:
                 ci = last + 1
+        if ci is None:                  # the contents list is empty
+            while cr[0] + 1 < len(lines) and not lines[cr[0] + 1].strip():
+                del lines[cr[0] + 1]
+            lines[cr[0] + 1:cr[0] + 1] = ["", _contents_line(section), ""]
+            return lines
         if ci is not None:
             lines.insert(ci, _contents_line(section))
     return lines
