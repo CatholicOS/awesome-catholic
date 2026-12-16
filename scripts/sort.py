@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Re-badge and re-order the awesome-catholic list by star count.
 
+Works on all four list files (README.md, EMERGING.md, WEBSITES.md, ATTIC.md).
 Adds a live star badge to every code-repo entry (after its language badge, if
 any) and sorts each section by stars descending, placing non-repo
 (website/app) entries after the repos. Idempotent — re-running only refreshes
@@ -13,70 +14,28 @@ CLI, then git's credential helper.
 from __future__ import annotations
 
 import argparse
-import functools
-import json
-import os
 import re
-import subprocess
 import sys
-import urllib.request
 from pathlib import Path
 
-REPO_ROOT = Path(__file__).resolve().parent.parent
-DEFAULT_README = REPO_ROOT / "README.md"
+import lists
+from lists import ATTIC, CB, GH, IMG, LINK, SECTIONS, api_get, token  # noqa: F401
 
-IMG = re.compile(r"!\[[^\]]*\]\([^)]*\)")
-LINK = re.compile(r"\[([^\]]+)\]\((https?://[^)]+)\)")
-GH = re.compile(r"github\.com/([A-Za-z0-9_.-]+)/([A-Za-z0-9_.-]+)", re.I)
-CB = re.compile(r"codeberg\.org/([A-Za-z0-9_.-]+)/([A-Za-z0-9_.-]+)", re.I)
+REPO_ROOT = lists.REPO_ROOT
 # leading "- " + an optional single image badge (the language badge)
 HEAD = re.compile(r"^(- )(!\[[^\]]*\]\([^)]*\) )?(.*)$", re.S)
 
 
-@functools.lru_cache(maxsize=1)
-def token():
-    env = os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN")
-    if env == "proxy-injected":
-        return None  # proxy injects the real token; don't pass the sentinel or run fallbacks
-    if env:
-        return env
-    try:
-        p = subprocess.run(["gh", "auth", "token"], capture_output=True,
-                            text=True, timeout=10)
-        if p.returncode == 0 and p.stdout.strip():
-            return p.stdout.strip()
-    except Exception:
-        pass
-    try:
-        p = subprocess.run(["git", "credential", "fill"], capture_output=True,
-                           text=True, timeout=10,
-                           input="protocol=https\nhost=github.com\n\n")
-        for line in p.stdout.splitlines():
-            if line.startswith("password="):
-                return line[len("password="):] or None
-    except Exception:
-        pass
-    return None
-
-
-def api(url):
-    req = urllib.request.Request(url)
-    req.add_header("User-Agent", "awesome-catholic-sort")
-    if token() and "api.github.com" in url:
-        req.add_header("Authorization", f"Bearer {token()}")
-    with urllib.request.urlopen(req, timeout=30) as r:
-        return json.loads(r.read().decode())
-
-
 def repo_of(line):
+    """(host, owner, repo) of the entry's main link, original case, or None."""
     m = LINK.search(IMG.sub("", line[2:]))
     if not m:
         return None
-    g, c = GH.search(m.group(2)), CB.search(m.group(2))
-    if g:
-        return "gh", g.group(1), g.group(2).removesuffix(".git")
-    if c:
-        return "cb", c.group(1), c.group(2).removesuffix(".git")
+    for host, rx in (("gh", GH), ("cb", CB)):
+        r = rx.search(m.group(2))
+        if r:
+            owner, repo = r.group(1).split("/", 1)
+            return host, owner, repo.removesuffix(".git")
     return None
 
 
@@ -89,9 +48,9 @@ def stars(host, owner, repo):
         return _stars[key]
     try:
         if host == "gh":
-            n = api(f"https://api.github.com/repos/{owner}/{repo}").get("stargazers_count", 0)
+            n = api_get(f"https://api.github.com/repos/{owner}/{repo}").get("stargazers_count", 0)
         else:
-            n = api(f"https://codeberg.org/api/v1/repos/{owner}/{repo}").get("stars_count", 0)
+            n = api_get(f"https://codeberg.org/api/v1/repos/{owner}/{repo}").get("stars_count", 0)
     except Exception:
         n = None
     _stars[key] = n
@@ -130,79 +89,96 @@ def add_badge(line, host, owner, repo, count):
     return f"- {star} {body}"
 
 
-def main():
-    ap = argparse.ArgumentParser(description=__doc__,
-                                 formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--readme", type=Path, default=DEFAULT_README)
-    args = ap.parse_args()
-
-    lines = args.readme.read_text(encoding="utf-8").split("\n")
-    head, sections, cur = [], [], None
-    for line in lines:
-        if line.startswith("## "):
-            cur = [line, []]
-            sections.append(cur)
-        elif cur is None:
-            head.append(line)
-        else:
-            cur[1].append(line)
-
-    out, n_badged, failed = list(head), 0, []
-    for header, body in sections:
-        i = 0
-        # preamble = non-blank lines before the first bullet (e.g. a section
-        # description); preserved so nothing is silently dropped.
-        preamble = []
-        while i < len(body) and not body[i].startswith("- "):
-            if body[i].strip():
-                preamble.append(body[i])
+def sort_lines(lines, stars):
+    """Re-badge and sort every list section. ``stars(ident)`` returns the
+    star count or None when the lookup failed. Returns (new lines, badges
+    added, idents whose lookup failed). Text outside list sections is kept."""
+    out, i, n_badged, failed = [], 0, 0, []
+    while i < len(lines):
+        line = lines[i]
+        name = line[3:].strip() if line.startswith("## ") else None
+        if name is None or not (name in SECTIONS or name == ATTIC):
+            out.append(line)
             i += 1
-        # items = a bullet line plus its continuation lines
+            continue
+        j = i + 1
+        while j < len(lines) and not lines[j].startswith("## "):
+            j += 1
+        body = lines[i + 1:j]
+        k = 0
+        preamble = []
+        while k < len(body) and not body[k].startswith("- "):
+            preamble.append(body[k])
+            k += 1
+        while preamble and not preamble[0].strip():
+            preamble.pop(0)
+        while preamble and not preamble[-1].strip():
+            preamble.pop()
         items = []
-        while i < len(body):
-            if body[i].startswith("- "):
-                item = [body[i]]
-                i += 1
-                while i < len(body) and body[i].strip() and not body[i].startswith("- "):
-                    item.append(body[i]); i += 1
+        while k < len(body):
+            if body[k].startswith("- "):
+                item = [body[k]]
+                k += 1
+                while k < len(body) and body[k].strip() and not body[k].startswith("- "):
+                    item.append(body[k])
+                    k += 1
                 items.append(item)
             else:
-                i += 1
-
+                k += 1
         decorated = []
         for idx, item in enumerate(items):
             r = repo_of(item[0])
             if r:
-                s = stars(*r)
-                if s is None:
+                s_ = stars(f"{r[0]}:{r[1]}/{r[2]}")
+                if s_ is None:
                     failed.append(f"{r[1]}/{r[2]}")
-                badged = add_badge(item[0], *r, s)
+                badged = add_badge(item[0], *r, s_)
                 if badged != item[0]:
                     n_badged += 1
                 item[0] = badged
-                key = (0, -(s or 0), idx)   # repos first, stars desc
+                key = (0, -(s_ or 0), idx)   # repos first, stars desc
             else:
-                key = (1, 0, idx)           # non-repo entries after, stable
+                key = (1, 0, idx)            # non-repo entries after, stable
             decorated.append((key, item))
         decorated.sort(key=lambda d: d[0])
-
-        out.append(header)
-        out.append("")
-        out.extend(preamble)
+        out += [line, ""]
         if preamble:
-            out.append("")
+            out += preamble + [""]
         for _, item in decorated:
             out.extend(item)
         out.append("")
+        i = j
+    return out, n_badged, failed
 
+
+def _stars_by_ident(ident):
+    host, rest = ident.split(":", 1)
+    owner, repo = rest.split("/", 1)
+    return stars(host, owner, repo)
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__,
+                                 formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--root", type=Path, default=REPO_ROOT,
+                    help="directory holding the list files (default: the repository)")
+    args = ap.parse_args()
+
+    docs = lists.load(args.root)
+    new, n_badged, failed = {}, 0, []
+    for name, lines in docs.items():
+        new[name], n, f = sort_lines(lines, _stars_by_ident)
+        n_badged += n
+        failed += f
     if failed:
         sys.exit(f"error: star lookup failed for {len(failed)} repo(s) "
                  f"({', '.join(failed[:5])}{'…' if len(failed) > 5 else ''}); "
                  "aborting without re-sorting to avoid mis-ordering.")
-
-    text = re.sub(r"\n{3,}", "\n\n", "\n".join(out)).rstrip() + "\n"
-    args.readme.write_text(text, encoding="utf-8")
-    print(f"re-sorted {len(sections)} sections; added {n_badged} new star badge(s)")
+    for name, lines in new.items():
+        text = re.sub(r"\n{3,}", "\n\n", "\n".join(lines)).rstrip() + "\n"
+        new[name] = text.split("\n")
+    lists.save(new, args.root)
+    print(f"re-sorted {len(new)} files; added {n_badged} new star badge(s)")
 
 
 if __name__ == "__main__":
