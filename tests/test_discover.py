@@ -2,6 +2,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
 import discover  # noqa: E402
@@ -37,6 +38,18 @@ class DiscoverTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             make(d, "# see https://github.com/o/commented\n")
             self.assertNotIn("o/commented", discover.known_repos(Path(d)))
+
+    def test_detects_repo_behind_a_proxy(self):
+        for url in ("git@github.com:o/r.git", "https://github.com/o/r",
+                    "http://user@127.0.0.1:8080/git/o/r", "https://github.com/o/r.git/"):
+            done = mock.Mock(stdout=url + "\n")
+            with mock.patch.dict(discover.os.environ, {"GITHUB_REPOSITORY": ""}), \
+                    mock.patch.object(discover.subprocess, "run", return_value=done):
+                self.assertEqual(discover.detect_repo(), "o/r", url)
+
+    def test_unknown_repo_is_reported(self):
+        found, errors = discover.open_pr_repos(None)
+        self.assertEqual((found, len(errors)), (set(), 1))
 
 
 if __name__ == "__main__":

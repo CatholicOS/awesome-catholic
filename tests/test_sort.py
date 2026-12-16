@@ -65,6 +65,17 @@ class SortTest(unittest.TestCase):
         new, _, _ = sort.sort_lines(src, COUNTS.get)
         self.assertEqual(new, src)
 
+    def test_sorts_unknown_sections(self):
+        src = self.lines(entry("o/a"), entry("o/b"), section="Games")
+        new, _, _ = sort.sort_lines(src, COUNTS.get)
+        self.assertEqual([x for x in new if x.startswith("- ")], [entry("o/b"), entry("o/a")])
+
+    def test_keeps_text_after_an_entry(self):
+        src = self.lines(entry("o/a"), "", "  A second paragraph.", "", entry("o/b"))
+        new, _, _ = sort.sort_lines(src, COUNTS.get)
+        self.assertEqual([x for x in new[3:] if x],
+                         [entry("o/b"), entry("o/a"), "  A second paragraph."])
+
 
 if __name__ == "__main__":
     unittest.main()

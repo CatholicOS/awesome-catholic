@@ -19,7 +19,7 @@ import sys
 from pathlib import Path
 
 import lists
-from lists import ATTIC, CB, GH, IMG, LINK, SECTIONS, api_get, token  # noqa: F401
+from lists import CB, GH, IMG, LINK, api_get, is_entry_section
 
 REPO_ROOT = lists.REPO_ROOT
 # leading "- " + an optional single image badge (the language badge)
@@ -97,7 +97,7 @@ def sort_lines(lines, stars):
     while i < len(lines):
         line = lines[i]
         name = line[3:].strip() if line.startswith("## ") else None
-        if name is None or not (name in SECTIONS or name == ATTIC):
+        if name is None or not is_entry_section(name):
             out.append(line)
             i += 1
             continue
@@ -119,12 +119,12 @@ def sort_lines(lines, stars):
             if body[k].startswith("- "):
                 item = [body[k]]
                 k += 1
-                while k < len(body) and body[k].strip() and not body[k].startswith("- "):
+                while k < len(body) and not body[k].startswith("- "):
                     item.append(body[k])
                     k += 1
+                while not item[-1].strip():
+                    item.pop()
                 items.append(item)
-            else:
-                k += 1
         decorated = []
         for idx, item in enumerate(items):
             r = repo_of(item[0])

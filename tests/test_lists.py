@@ -86,6 +86,17 @@ class ListsTest(unittest.TestCase):
             after = {n: (Path(d) / n).read_bytes() for n in lists.LIST_FILES}
             self.assertEqual(before, after)
 
+    def test_unknown_sections_hold_entries_but_notes_do_not(self):
+        doc = DOC + ["## Games", "", "- [g](https://github.com/o/g) - G.", "",
+                     "## Credits", "", "- [c](https://github.com/o/c) - C.", ""]
+        self.assertEqual([e.section for e in lists.entries(doc)],
+                         ["APIs", "APIs", "Data", "Games"])
+
+    def test_entry_keeps_its_indented_paragraph(self):
+        doc = ["## APIs", "", "- [a](https://github.com/o/a) - A.", "", "  More on A.", "",
+               "- [b](https://github.com/o/b) - B.", ""]
+        self.assertEqual([e.lines for e in lists.entries(doc)], [doc[2:5], doc[6:7]])
+
 
 if __name__ == "__main__":
     unittest.main()

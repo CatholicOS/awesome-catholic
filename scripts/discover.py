@@ -42,7 +42,7 @@ import urllib.request
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-import lists  # noqa: E402
+import lists
 
 REPO_ROOT = lists.REPO_ROOT
 REJECTED_FILE = "scripts/rejected.txt"
@@ -257,7 +257,8 @@ def detect_repo() -> str | None:
         ).stdout.strip()
     except (subprocess.SubprocessError, FileNotFoundError):
         return None
-    match = re.search(r"github\.com[:/](.+?)(?:\.git)?$", url)
+    # Cloud sessions may clone through a proxy, so don't rely on the host name.
+    match = re.search(r"[:/]([^/:\s]+/[^/:\s]+?)(?:\.git)?/?$", url)
     return match.group(1) if match else None
 
 
@@ -272,7 +273,8 @@ def open_pr_repos(repo: str | None) -> tuple[set[str], list[str]]:
     other checks are kept.
     """
     if not repo:
-        return set(), []
+        return set(), ["could not check open PRs: this checkout's GitHub repository "
+                       "is unknown"]
     try:
         pulls = api_get(f"/repos/{repo}/pulls", {"state": "open", "per_page": "100"})
     except FETCH_ERRORS as exc:

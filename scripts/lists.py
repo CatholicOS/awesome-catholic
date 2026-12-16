@@ -29,6 +29,9 @@ SECTIONS: tuple[str, ...] = (
     "Command Line", "Data", "Hardware", "Related-Awesome-Lists",
     "Catholic-adjacent", "Christian and Faith-Related",
 )
+# Sections that hold text rather than entries. Any other section is a list, even
+# one missing from SECTIONS, so that a section added by hand isn't skipped.
+NOTE_SECTIONS = ("What We Include", "Contents", "Credits")
 SECTION_INTROS: dict[str, str] = {
     "Catholic-adjacent": (
         "Tools that are not specifically Catholic (nor broadly Christian/faith) "
@@ -89,13 +92,12 @@ def _section_range(lines: list[str], section: str) -> tuple[int, int] | None:
     return None
 
 
-def _is_entry_section(name: str) -> bool:
-    return name in SECTIONS or name == ATTIC
+def is_entry_section(name: str) -> bool:
+    return name not in NOTE_SECTIONS
 
 
 def entries(lines: list[str]) -> list[Entry]:
-    """All list entries. Skips the Contents section, text before the first
-    "## ", and sections that are not list sections (What We Include, Credits)."""
+    """All list entries. Skips NOTE_SECTIONS and text before the first "## "."""
     out: list[Entry] = []
     section = None
     i = 0
@@ -103,10 +105,15 @@ def entries(lines: list[str]) -> list[Entry]:
         line = lines[i]
         if line.startswith("## "):
             section = line[3:].strip()
-        elif section and _is_entry_section(section) and line.startswith("- "):
+        elif section and is_entry_section(section) and line.startswith("- "):
             j = i + 1
-            while (j < len(lines) and lines[j].strip()
-                   and not lines[j].startswith(("- ", "#"))):
+            while j < len(lines) and not lines[j].startswith(("- ", "#")):
+                # A blank line ends the entry, unless an indented paragraph
+                # follows: in Markdown that still belongs to the bullet.
+                if not lines[j].strip() and not (
+                        j + 1 < len(lines) and lines[j + 1].startswith("  ")
+                        and lines[j + 1].strip()):
+                    break
                 j += 1
             out.append(Entry(section, i, lines[i:j]))
             i = j

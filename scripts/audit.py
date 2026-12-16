@@ -42,7 +42,6 @@ failed. Site-check results never affect the exit code.
 from __future__ import annotations
 
 import argparse
-import functools
 import http.client
 import json
 import os
@@ -50,7 +49,6 @@ import queue
 import re
 import socket
 import ssl
-import subprocess
 import sys
 import threading
 import time
@@ -61,10 +59,9 @@ from pathlib import Path
 from typing import NamedTuple
 from urllib.parse import urlsplit, urlunsplit
 
-from lists import CB, GH, IMG, LINK, api_get, primary, token  # noqa: F401
-
 import lists
-from lists import ATTIC, ATTIC_FILE, EMERGING, README, SECTIONS, STAR_THRESHOLD, WEBSITES
+from lists import (ATTIC, ATTIC_FILE, EMERGING, IMG, LINK, README, SECTIONS,
+                   STAR_THRESHOLD, WEBSITES, api_get, token)
 
 REPO_ROOT = lists.REPO_ROOT
 
@@ -174,6 +171,7 @@ def plan_moves(docs, status, now, months=36, revive_months=12):
                     flags.append(f"{name}: stale but already listed in {ATTIC_FILE}")
                     continue
                 moves.append(Move(ident, name, f, ATTIC_FILE, e.section, last))
+                present[ATTIC_FILE].add(ident)
             elif f == EMERGING and st.stars >= STAR_THRESHOLD:
                 if ident in present[README]:
                     flags.append(f"{name}: has {st.stars} stars but already listed in {README}")

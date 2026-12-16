@@ -152,6 +152,11 @@ class AuditTest(unittest.TestCase):
                  websites=["- [c](https://c.example/) - d"], attic=["- [d](https://d.example/) - d"])
         self.assertEqual(len(audit.site_links(d)), 4)
 
+    def test_stale_in_two_files_moves_once(self):
+        d = docs(readme=[e("o/a")], emerging=[e("o/a")])
+        p = self.plan(d, {"gh:o/a": S(1, months_ago(50), False)})
+        self.assertEqual((len(p.moves), len(p.flags)), (1, 1))
+
 
 if __name__ == "__main__":
     unittest.main()
