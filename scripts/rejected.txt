@@ -1,0 +1,8 @@
+# Projects the discovery agent looked at and decided not to list.
+#
+# discover.py skips every repository linked here, so a rejected project is not
+# proposed again. Format, one per line:
+#
+#   https://github.com/owner/repo | 2026-12-16 | short reason
+#
+# Delete a line to make the project eligible again.
