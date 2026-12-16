@@ -199,6 +199,7 @@ def search_repos(query: str, limit: int, sort: str,
     if sort_value:
         params["sort"] = sort_value
     results: list[dict] = []
+    incomplete = False
     page = 1
     while True:
         try:
@@ -216,8 +217,11 @@ def search_repos(query: str, limit: int, sort: str,
             return results, f"query failed ({query!r}): {exc}"
         items = data.get("items", []) if isinstance(data, dict) else []
         results += [normalize_item(it) for it in items]
+        # GitHub answers 200 with this flag when a search times out part-way.
+        incomplete |= isinstance(data, dict) and bool(data.get("incomplete_results"))
         if len(results) >= limit or len(items) < per_page:
-            return results[:limit], None
+            error = f"incomplete results from GitHub ({query!r})" if incomplete else None
+            return results[:limit], error
         page += 1
         time.sleep(pause)
 
