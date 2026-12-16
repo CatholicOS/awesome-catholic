@@ -28,6 +28,7 @@ from __future__ import annotations
 
 import argparse
 import functools
+import http.client
 import json
 import os
 import re
@@ -43,6 +44,10 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_README = REPO_ROOT / "README.md"
 DEFAULT_KEYWORDS = Path(__file__).resolve().parent / "keywords.txt"
+
+# Anything that can go wrong while fetching or decoding a response, including a
+# connection that drops part-way through the body. URLError is an OSError.
+FETCH_ERRORS = (OSError, http.client.HTTPException, ValueError)
 
 API_ROOT = "https://api.github.com"
 
@@ -165,7 +170,7 @@ def ensure_auth() -> None:
         if exc.code in (401, 403):
             sys.exit("error: GitHub token was rejected (HTTP "
                      f"{exc.code}). Check GH_TOKEN/GITHUB_TOKEN.")
-    except urllib.error.URLError:
+    except FETCH_ERRORS:
         pass  # transient network issue; let the real queries surface it
 
 
@@ -185,31 +190,43 @@ def normalize_item(item: dict) -> dict:
     }
 
 
-def search_repos(query: str, limit: int, sort: str) -> tuple[list[dict], str | None]:
-    """Run one repository search.
+def search_repos(query: str, limit: int, sort: str,
+                 pause: float = 0) -> tuple[list[dict], str | None]:
+    """Run one repository search, following result pages up to ``limit``.
 
     Returns ``(results, error)`` where ``error`` is ``None`` on success or a
-    short message describing why the query produced no usable output.
+    short message describing why the search failed; pages fetched before a
+    failure are still returned. ``pause`` is the delay between pages.
     """
-    params = {"q": query, "order": "desc", "per_page": str(min(limit, 100))}
+    per_page = min(limit, 100)
+    params = {"q": query, "order": "desc", "per_page": str(per_page)}
     sort_value = SORT_PARAM.get(sort, "stars")
     if sort_value:
         params["sort"] = sort_value
-    try:
-        data = api_get("/search/repositories", params)
-    except urllib.error.HTTPError as exc:
-        detail = ""
+    results: list[dict] = []
+    incomplete = False
+    page = 1
+    while True:
         try:
-            detail = json.loads(exc.read().decode("utf-8")).get("message", "")
-        except Exception:
-            pass
-        return [], f"query failed ({query!r}): HTTP {exc.code} {detail}".strip()
-    except urllib.error.URLError as exc:
-        return [], f"query failed ({query!r}): {exc.reason}"
-    except (TimeoutError, json.JSONDecodeError) as exc:
-        return [], f"query failed ({query!r}): {exc}"
-    items = data.get("items", []) if isinstance(data, dict) else []
-    return [normalize_item(it) for it in items], None
+            data = api_get("/search/repositories", {**params, "page": str(page)})
+        except urllib.error.HTTPError as exc:
+            detail = ""
+            try:
+                detail = json.loads(exc.read().decode("utf-8")).get("message", "")
+            except Exception:
+                pass
+            return results, f"query failed ({query!r}): HTTP {exc.code} {detail}".strip()
+        except FETCH_ERRORS as exc:
+            return results, f"query failed ({query!r}): {getattr(exc, 'reason', exc)}"
+        items = data.get("items", []) if isinstance(data, dict) else []
+        results += [normalize_item(it) for it in items]
+        # GitHub answers 200 with this flag when a search times out part-way.
+        incomplete |= isinstance(data, dict) and bool(data.get("incomplete_results"))
+        if len(results) >= limit or len(items) < per_page:
+            error = f"incomplete results from GitHub ({query!r})" if incomplete else None
+            return results[:limit], error
+        page += 1
+        time.sleep(pause)
 
 
 def detect_repo() -> str | None:
@@ -228,36 +245,43 @@ def detect_repo() -> str | None:
     return match.group(1) if match else None
 
 
-def open_pr_repos(repo: str | None) -> set[str]:
+def open_pr_repos(repo: str | None) -> tuple[set[str], list[str]]:
     """``owner/repo`` links already proposed (added) in any open pull request.
 
     Scanning open PRs prevents re-suggesting a project whose adding PR has not
     been merged yet — without this, every run until merge would stack a
     duplicate PR for the same find.
+
+    Also returns an error for each check that failed. The links found by the
+    other checks are kept.
     """
     if not repo:
-        return set()
+        return set(), []
     try:
         pulls = api_get(f"/repos/{repo}/pulls", {"state": "open", "per_page": "100"})
-    except (urllib.error.URLError, json.JSONDecodeError):
-        return set()
+    except FETCH_ERRORS as exc:
+        return set(), [f"could not list open PRs: {exc}"]
     if not isinstance(pulls, list):
-        return set()
+        return set(), ["could not list open PRs: unexpected response"]
 
     found: set[str] = set()
+    errors: list[str] = []
     for pr in pulls:
         number = pr.get("number")
         if number is None:
             continue
         try:
             files = api_get(f"/repos/{repo}/pulls/{number}/files", {"per_page": "100"})
-        except (urllib.error.URLError, json.JSONDecodeError):
+        except FETCH_ERRORS as exc:
+            errors.append(f"could not read the files of open PR #{number}: {exc}")
             continue
         if not isinstance(files, list):
+            errors.append(f"could not read the files of open PR #{number}: "
+                          "unexpected response")
             continue
         for f in files:
             found |= repos_in_text(f.get("patch") or "", plus_only=True)
-    return found
+    return found, errors
 
 
 def parse_ts(value: str) -> datetime | None:
@@ -273,22 +297,31 @@ def parse_ts(value: str) -> datetime | None:
 def discover(args: argparse.Namespace) -> tuple[list[dict], list[str]]:
     keywords = load_keywords(args.keywords)
     already = repos_in_text(args.readme.read_text(encoding="utf-8"))
+    errors: list[str] = []
     if args.exclude_open_prs:
-        already |= open_pr_repos(detect_repo())
+        proposed, errors = open_pr_repos(detect_repo())
+        already |= proposed
+        for error in errors:
+            print(f"  warning: {error}", file=sys.stderr)
     cutoff = datetime.now(timezone.utc) - timedelta(days=30 * args.inactive_months)
 
+    # Filter in the search itself, so that repos we would drop anyway don't use
+    # up the result limit and hide the ones we want.
+    filters = f"stars:>={args.min_stars} pushed:>={cutoff.date()}"
+    if args.no_archived:
+        filters += " archived:false"
+
     candidates: dict[str, dict] = {}
-    errors: list[str] = []
     for i, query in enumerate(keywords):
         if not args.quiet:
             print(f"searching: {query}", file=sys.stderr)
         if i:
             time.sleep(args.sleep)  # stay under the search-API rate limit
-        results, error = search_repos(query, args.limit, args.sort)
+        results, error = search_repos(f"{query} {filters}", args.limit,
+                                      args.sort, args.sleep)
         if error:
             errors.append(error)
             print(f"  warning: {error}", file=sys.stderr)
-            continue
         for repo in results:
             key = normalize_repo(repo.get("fullName", ""))
             if not key or "/" not in key:
@@ -316,8 +349,8 @@ def render_markdown(results: list[dict], errors: list[str]) -> str:
     lines: list[str] = []
     if errors:
         lines += [
-            f"> ⚠️ {len(errors)} search(es) failed (possible rate limiting); "
-            "results may be incomplete.",
+            f"> ⚠️ {len(errors)} request(s) failed (possible rate limiting); "
+            "results may be incomplete or already proposed in an open PR.",
             "",
         ]
     if not results:
@@ -342,6 +375,14 @@ def render_markdown(results: list[dict], errors: list[str]) -> str:
     return "\n".join(lines)
 
 
+def result_limit(value: str) -> int:
+    """argparse type for --limit; GitHub returns at most 1000 search results."""
+    limit = int(value)
+    if not 1 <= limit <= 1000:
+        raise argparse.ArgumentTypeError("must be between 1 and 1000")
+    return limit
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -349,8 +390,8 @@ def main() -> None:
                         help="path to the list README (default: repo README.md)")
     parser.add_argument("--keywords", type=Path, default=DEFAULT_KEYWORDS,
                         help="path to the keywords file")
-    parser.add_argument("--limit", type=int, default=40,
-                        help="max results per query, 1-100 (default: 40)")
+    parser.add_argument("--limit", type=result_limit, default=500,
+                        help="max matching results per query, 1-1000 (default: 500)")
     parser.add_argument("--sort", choices=list(SORT_PARAM), default="stars",
                         help="how results are ranked per query (default: stars)")
     parser.add_argument("--min-stars", type=int, default=2,
@@ -389,8 +430,8 @@ def main() -> None:
     # Signal a degraded run so callers (e.g. the scheduled agent) don't mistake
     # a rate-limited sweep for "nothing new."
     if errors:
-        print(f"warning: {len(errors)} search(es) failed; results may be "
-              "incomplete.", file=sys.stderr)
+        print(f"warning: {len(errors)} request(s) failed; results may be "
+              "incomplete or already proposed in an open PR.", file=sys.stderr)
         sys.exit(2)
 
 

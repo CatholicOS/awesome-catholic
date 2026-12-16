@@ -4,6 +4,10 @@
 
 A curated list of Catholic projects, libraries, software and websites.
 
+## What We Include
+
+This list focuses on projects that are specifically Catholic: software, data, websites and other resources for Catholic life, prayer, study and ministry. Open-source projects are especially welcome. Closed-source and commercial ones are considered when they are made specifically for Catholic use. Academic and research projects are welcome too when their subject is directly Catholic. The [Catholic-adjacent](#catholic-adjacent) and [Christian and Faith-Related](#christian-and-faith-related) sections are kept small, mainly for open projects that others can use or build on. To suggest a project, please [open an issue](https://github.com/CatholicOS/awesome-catholic/issues) or a pull request, and mention it if you are affiliated with the project.
+
 ## Contents
 
 - [APIs](#apis)
@@ -19,6 +23,7 @@ A curated list of Catholic projects, libraries, software and websites.
 - [Catholic-adjacent](#catholic-adjacent)
 - [Christian and Faith-Related](#christian-and-faith-related)
 - [Attic](#attic)
+- [Credits](#credits)
 
 ## APIs
 
@@ -48,6 +53,7 @@ A curated list of Catholic projects, libraries, software and websites.
 - ![Perl](https://img.shields.io/badge/language-Perl-blue) ![⭐](https://img.shields.io/github/stars/oodler577/p5-Webservice-Rosary-API?label=%E2%AD%90) [p5-Webservice-Rosary-API](https://github.com/oodler577/p5-Webservice-Rosary-API) - Perl client for Catholic rosary prayer APIs (therosaryapi.cf and dailyrosary.cf), published on MetaCPAN. By Brett Estrade.
 - ![JavaScript](https://img.shields.io/badge/language-JavaScript-yellow) ![⭐](https://img.shields.io/github/stars/Liturgical-Calendar/liturgy-components-js?label=%E2%AD%90) [liturgy-components-js](https://github.com/Liturgical-Calendar/liturgy-components-js) - Reusable ES6 UI components for building Catholic liturgical-calendar interfaces on the Liturgical Calendar API. By John R. D'Orazio.
 - ![Python](https://img.shields.io/badge/language-Python-blue) ![⭐](https://img.shields.io/github/stars/pedrohakial/lectio-api?label=%E2%AD%90) [lectio-api](https://github.com/pedrohakial/lectio-api) - REST API for daily Catholic Gospel readings, built with FastAPI. By Pedro Felipe.
+- ![⭐](https://img.shields.io/github/stars/erickouassi/openPrayers?label=%E2%AD%90) [openPrayers](https://github.com/erickouassi/openPrayers) - Open-source, read-only JSON API of Catholic prayers, rosary audio, Stations of the Cross and Roman Calendar saints.
 - [AELF](https://api.aelf.org/) - A French API for the Liturgy of the Hours.
 
 ## Apps
@@ -63,6 +69,7 @@ A curated list of Catholic projects, libraries, software and websites.
 - ![C++](https://img.shields.io/badge/language-C++-pink) ![⭐](https://img.shields.io/github/stars/allencch/prayer-clock?label=%E2%AD%90) [prayer-clock](https://github.com/allencch/prayer-clock) - Qt6 desktop app reminding Catholics to pray the Angelus and the 3 O'clock Prayer. By Allen.
 - ![C#](https://img.shields.io/badge/language-C%23-green) ![⭐](https://img.shields.io/github/stars/armac7/examen-a-confession-app?label=%E2%AD%90) [examen-a-confession-app](https://github.com/armac7/examen-a-confession-app) - Windows app guiding Catholics through an examination of conscience to prepare for confession. By William Ryan McDonald.
 - ![Vim Script](https://img.shields.io/badge/language-Vim%20Script-green) ![⭐](https://img.shields.io/github/stars/AISCGre-BR/gregorio.nvim?label=%E2%AD%90) [gregorio.nvim](https://github.com/AISCGre-BR/gregorio.nvim) - Neovim plugin for GABC and NABC Gregorian chant notation files, integrating tree-sitter-gregorio highlighting, gregorio-lsp diagnostics, snippets, and editing commands. By AISCGre Brasil.
+- ![Python](https://img.shields.io/badge/language-Python-blue) ![⭐](https://img.shields.io/github/stars/hmarquez-solutions/omarchy-ora?label=%E2%AD%90) [omarchy-ora](https://github.com/hmarquez-solutions/omarchy-ora) - Omarchy desktop bar plugin for a Catholic rule of prayer: the day's feast, Mass reading citations, Rosary mysteries and reminders.
 - [ParishSOFT](https://www.parishsoft.com/) - all-in-one Parish management platform by [Ministry Brands](https://ministrybrands.com/ "We provide transformative technology and services that enable mission-focused organizations to grow, protect, and engage their communities.")
 - [Vinly.co - We are Catholic](https://vinly.co/o/catholic) - AI-powered platform for building focused Catholic communities around high-signal conversations.
 - [DinDonDan](https://dindondan.app/) - Mass times app, both for web and mobile ([Google Play](https://play.google.com/store/apps/details?id=com.dindondan), [App Store](https://apps.apple.com/app/dindondan/id1437269265)).
@@ -136,6 +143,8 @@ A curated list of Catholic projects, libraries, software and websites.
 - ![HTML](https://img.shields.io/badge/language-HTML-green) ![⭐](https://img.shields.io/github/stars/leozamboni/index-librorum-prohibitorum?label=%E2%AD%90) [Index Librorum Prohibitorum](https://github.com/leozamboni/index-librorum-prohibitorum) - Web app to consult the historical Index of Forbidden Books. By Leonardo.
 - ![TypeScript](https://img.shields.io/badge/language-TypeScript-blue) ![⭐](https://img.shields.io/github/stars/christreadaway/sacramentalrecords?label=%E2%AD%90) [sacramentalrecords](https://github.com/christreadaway/sacramentalrecords) - Web app for digitally sharing and updating Catholic sacramental records. By Chris Treadaway.
 - ![TypeScript](https://img.shields.io/badge/language-TypeScript-blue) ![⭐](https://img.shields.io/github/stars/josealvarez97/fluent-by-1000?label=%E2%AD%90) [fluent-by-1000](https://github.com/josealvarez97/fluent-by-1000) - Interactive Chinese (Traditional) Catholic Bible reader built with Next.js; click any character for in-context AI explanations, plus frequency flashcards for the 1000 most common characters. Demo at [fluent-by-1000.vercel.app](https://fluent-by-1000.vercel.app). By José Álvarez.
+- ![HTML](https://img.shields.io/badge/language-HTML-green) ![⭐](https://img.shields.io/github/stars/0xSero/deuterocanon-reader?label=%E2%AD%90) [deuterocanon-reader](https://github.com/0xSero/deuterocanon-reader) - Phone-first PDF and web reader for the deuterocanonical books of the Catholic Old Testament, using the public-domain World English Bible, Catholic Edition.
+- ![JavaScript](https://img.shields.io/badge/language-JavaScript-yellow) ![⭐](https://img.shields.io/github/stars/juninmd/santos-e-beatos?label=%E2%AD%90) [santos-e-beatos](https://github.com/juninmd/santos-e-beatos) - Portuguese-language catalog of 400+ Catholic saints and blesseds with biographies, feast dates, maps and curiosities.
 - [Easter dates](https://easter-dates.gavinr.com/) - Distribution of Easter per Date Across Years, visualized. By Gavin Rehkemper.
 - [OrariMesse](https://orarimesse.it/) - Mass times app for web, curated by the Italian Bishops Conference (C.E.I.) and the affiliate company [IDS&Unitelm](https://www.idsunitelm.it/).
 - [Misas.org](https://misas.org/) - Mass times, lectionary readings and more, in Spanish. By Asociación Eucharistia.
@@ -153,6 +162,8 @@ A curated list of Catholic projects, libraries, software and websites.
 - ![Python](https://img.shields.io/badge/language-Python-blue) ![⭐](https://img.shields.io/github/stars/casperdcl/brace?label=%E2%AD%90) [brace](https://github.com/casperdcl/brace) - Bible retrieval-augmented generation (RAG) tool grounded in the RSVCE Catholic edition, answering scriptural questions with Bible citations users should verify. Live at [brace.cdcl.ml](https://brace.cdcl.ml). By Casper da Costa-Luis.
 - ![JavaScript](https://img.shields.io/badge/language-JavaScript-yellow) ![⭐](https://img.shields.io/github/stars/gnansounoutresor-design/agent-liturgie-gemini?label=%E2%AD%90) [agent-liturgie-gemini](https://github.com/gnansounoutresor-design/agent-liturgie-gemini) - French-language AI assistant for drafting Catholic Mass introductions and prayer intentions, fetching readings from AELF and generating text with Gemini, DeepSeek, or OpenAI.
 - ![Python](https://img.shields.io/badge/language-Python-blue) ![⭐](https://img.shields.io/github/stars/SteveSeelan/CCC-ai-guide?label=%E2%AD%90) [CCC-ai-guide](https://github.com/SteveSeelan/CCC-ai-guide) - A locally-run (Ollama) AI assistant that answers questions on the Catholic faith using only the Catechism of the Catholic Church. By Steve Seelan.
+- ![TypeScript](https://img.shields.io/badge/language-TypeScript-blue) ![⭐](https://img.shields.io/github/stars/aajaces/cadre?label=%E2%AD%90) [cadre](https://github.com/aajaces/cadre) - Open benchmark (Catholic Alignment, Doctrine, and Reasoning Evaluation) testing how well LLMs align with Catholic teaching across the four pillars of the Catechism.
+- ![Jupyter Notebook](https://img.shields.io/badge/language-Jupyter%20Notebook-orange) ![⭐](https://img.shields.io/github/stars/wjbmattingly/weaviate-vulgate?label=%E2%AD%90) [weaviate-vulgate](https://github.com/wjbmattingly/weaviate-vulgate) - Latin Vulgate (Clementine) semantic search engine built on Weaviate, with a Streamlit app. By William J.B. Mattingly.
 - [Magisterium AI](https://www.magisterium.com/) - Magisterium AI taps into a vast database of Church documents utilizing advanced tools to deliver trustworthy answers rooted in Catholic tradition and the Catholic Church's teachings. By Longbeard.
 - [Truthly](https://truthly.ai/) - Catholic AI app designed to empower people with instant, reliable Catholic answers to questions about the faith and life.
 - [Catholic AI](https://www.catholicai.app/) - AI app by Cristian Augustine offering answers rooted in Catholic teaching, fine-tuned on Catholic sources (Aquinas's Catena Aurea, the Church Fathers, the Catechism), with Bible chat, commentary, and Rosary guides.
@@ -234,7 +245,7 @@ intended for scholars, teachers, students, pastors, believers, seekers, and othe
 
 ## Related-Awesome-Lists
 
-- ![⭐](https://img.shields.io/github/stars/servusdei2018/awesome-catholic?label=%E2%AD%90) [Awesome Catholic (servusdei2018)](https://github.com/servusdei2018/awesome-catholic) - Another well-maintained curated list of open-source Catholic projects. By Nate.
+- ![⭐](https://img.shields.io/github/stars/servusdei2018/awesome-catholic?label=%E2%AD%90) [Awesome Catholic (servusdei2018)](https://github.com/servusdei2018/awesome-catholic) - Another well-maintained curated list of open-source Catholic projects, and the starting point for this one (see [Credits](#credits)). By Nathanael Bracy.
 - ![⭐](https://img.shields.io/github/stars/historical-theology/awesome-theology?label=%E2%AD%90) [Awesome Theology](https://github.com/historical-theology/awesome-theology) - A curated list of open source software for Catholic theology. By Corey Stephan.
 - ![⭐](https://img.shields.io/github/stars/awesome-bible/awesome-bible.github.io?label=%E2%AD%90) [Awesome Bible](https://github.com/awesome-bible/awesome-bible.github.io) - A curated list of awesome resources and websites about the Bible and topics related to it.
 
@@ -291,3 +302,7 @@ Projects that appear no longer actively maintained (no commits in 3+ years) or w
 - ![LilyPond](https://img.shields.io/badge/language-LilyPond-green) ![⭐](https://img.shields.io/github/stars/komputerwiz/schola-cantorum?label=%E2%AD%90) [schola-cantorum](https://github.com/komputerwiz/schola-cantorum) - GABC and LilyPond encodings of Gregorian chant ordinaries, propers, hymns, and antiphons for the Catholic Latin Mass, with templates for producing worship aids. By Matthew Barry. <!-- origin: Data -->
 - ![Shell](https://img.shields.io/badge/language-Shell-green) ![⭐](https://img.shields.io/github/stars/RaynardGerraldo/vul-dra?label=%E2%AD%90) [vul-dra](https://github.com/RaynardGerraldo/vul-dra/) - Side by side translation of the Latin Vulgate and the Douay Rheims bible. By Ray. <!-- origin: Command Line -->
 - ![HTML](https://img.shields.io/badge/language-HTML-green) ![⭐](https://img.shields.io/github/stars/edsonbittencourt/tesourofieis?label=%E2%AD%90) [edsonbittencourt/tesourofieis](https://github.com/edsonbittencourt/tesourofieis) - Space dedicated to prayer, exhibition and preservation of the holy traditions of the Catholic Church. By Edson Bittencourt. <!-- origin: Data -->
+
+## Credits
+
+This list started from [servusdei2018/awesome-catholic](https://github.com/servusdei2018/awesome-catholic), created by Nathanael (Nate) Bracy in 2020, and has been building on it since October 2025. It was set up as a separate repository rather than a GitHub fork, so we gratefully acknowledge the original here. Please visit it too: it is still actively maintained.
