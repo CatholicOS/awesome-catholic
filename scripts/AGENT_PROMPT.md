@@ -80,9 +80,18 @@ same for both: `EMERGING.md` is a curated list, not an index of every match.
    WebFetch** (`https://github.com/<fullName>`) — not the MCP file tools, which
    can't read repos other than this one. If still unsure, leave it out.
 
-   **Work from the most stars down, and add at most 15 projects per PR.** Once
-   you have 15, stop reviewing: later runs will reach the rest. Never record a
-   candidate as rejected unless you actually reviewed it.
+   **Work from the most stars down, without skipping any.** Keep going until
+   you have 15 projects in the PR (the most it may hold) or have recorded a
+   decision on at least 40 candidates, counting both the ones you added and the
+   ones you rejected in this run. Don't stop earlier unless the candidates run
+   out: one you pass over without recording comes back every week. (Those you
+   are unsure about don't count towards the 40 and stay unrecorded, as below;
+   name them in the PR.) Later runs will reach the rest.
+
+   **Open the project's page before you add it**, or reject it for anything its
+   description doesn't settle. An obvious look-alike (e.g. an Islamic dhikr app,
+   a game mod, a security tool) may be rejected from its name and description
+   alone. Never record a candidate you haven't looked at.
 
    **Record every rejection** in `scripts/rejected.txt`, so it isn't reviewed
    again next week. One line each, with today's date and a short reason:
