@@ -14,3 +14,7 @@ https://github.com/HaithamAbuDraz/Azkari | 2026-12-16 | Islamic supplications si
 https://github.com/WHots/RosaryAC-rs | 2026-12-16 | security tool sharing a name
 https://github.com/typiconman/ponomar | 2026-12-16 | Orthodox liturgics suite, not Catholic
 https://github.com/gbj/venite | 2026-12-16 | Anglican-oriented liturgy format (Venite)
+https://github.com/ronanguilloux/skill-theo | 2026-12-17 | general Bible study methods, none specifically Catholic
+https://github.com/Aldenor-Neto/devout_catholic | 2026-12-17 | three commits, no README, inactive since February 2025; bundles full Bible translations
+https://github.com/erickouassi/The-Daily-Bible-Reading-Audio-Api | 2026-12-17 | no audio link in the current day's entry when checked
+https://github.com/TonyWang0072025/YOUCAT-Vibe-Catamicus | 2026-12-17 | early experiment that appears to bundle the full YOUCAT text
