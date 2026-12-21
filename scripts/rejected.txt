@@ -18,3 +18,41 @@ https://github.com/ronanguilloux/skill-theo | 2026-12-17 | general Bible study m
 https://github.com/Aldenor-Neto/devout_catholic | 2026-12-17 | three commits, no README, inactive since February 2025; bundles full Bible translations
 https://github.com/erickouassi/The-Daily-Bible-Reading-Audio-Api | 2026-12-17 | no audio link in the current day's entry when checked
 https://github.com/TonyWang0072025/YOUCAT-Vibe-Catamicus | 2026-12-17 | early experiment that appears to bundle the full YOUCAT text
+https://github.com/stanlemon/lectionary-js | 2026-12-21 | Lutheran lectionary calculator, no Roman calendar
+https://github.com/Fliturgy/catechism | 2026-12-21 | generic catechism app framework, not Catholic-specific
+https://github.com/AISCGre-BR/vscode-gregorio-old | 2026-12-21 | old version superseded by vscode-gregorio, already listed
+https://github.com/nguyenduchoai/bizclaw | 2026-12-21 | Vietnamese keyword false match, unrelated AI agent platform
+https://github.com/ahmedhazem10/hollow-knight-silksong-rosary-silk-crest-save-cefalan | 2026-12-21 | video game mod
+https://github.com/PartBeetleAnvil/Hollow-Knight-Silksong-Trainer | 2026-12-21 | video game trainer
+https://github.com/mattrob33/christian-projects | 2026-12-21 | generic Christian list, not Catholic
+https://github.com/RealZYZhang/paper-reader-heilmeier | 2026-12-21 | Heilmeier's Catechism, unrelated
+https://github.com/RoseBlume/Rosary | 2026-12-21 | generic Bible app, not Catholic-specific
+https://github.com/reubenlillie/daily-office | 2026-12-21 | Book of Common Prayer (Anglican)
+https://github.com/NonlinearFruit/Creeds.json | 2026-12-21 | Reformed creeds and catechisms
+https://github.com/trokhymovych/WikiCheck | 2026-12-21 | Wikipedia fact-checking, unrelated
+https://github.com/alessonqueirozdev-hub/flutter_notemus | 2026-12-21 | generic music notation library
+https://github.com/Mindful-AI-Research/HackaPUCSP-2024 | 2026-12-21 | university hackathon only mentions Catholic university
+https://github.com/QFF25CUA/QFF25-CUA-Materials | 2026-12-21 | coursework at a Catholic university
+https://github.com/agentic-research/rosary | 2026-12-21 | task orchestrator that only shares the name
+https://github.com/NSLab-CUK/Graph-Neural-Networks-Fall-2026 | 2026-12-21 | coursework at a Catholic university
+https://github.com/Piano-Louvor-JA/app | 2026-12-21 | Seventh-day Adventist worship app
+https://github.com/nikolareljin/orthodox-calendar | 2026-12-21 | Orthodox calendar
+https://github.com/liturgical-app/liturgical-calendar | 2026-12-21 | Church of England calendar
+https://github.com/abc3-Mac/lutheran-lectionary | 2026-12-21 | Lutheran lectionary
+https://github.com/Hedra-Nabil/Coptic-Liturgy-App | 2026-12-21 | Coptic Orthodox
+https://github.com/phineas-pta/kinh_nhat_tung | 2026-12-21 | Buddhist liturgy
+https://github.com/Rosary-mom/rosary-roi-universe | 2026-12-21 | financial dashboard, name match only
+https://github.com/SaintJosephCatholicChurch/saint-joseph-catholic-church-site | 2026-12-21 | single parish website
+https://github.com/jj-sm/Quick-UC | 2026-12-21 | Catholic university student browser extension, not Catholic
+https://github.com/Rijha/Gen-Vulgate | 2026-12-21 | Vulgate is a vulnerability dataset, unrelated
+https://github.com/eugenius7/Keymaps.HC | 2026-12-21 | TempleOS keyboard layouts, unrelated
+https://github.com/Peter-Eshak-Abdo/abona-faltaus | 2026-12-21 | Coptic Orthodox
+https://github.com/UberEpicZach/CatholicTrinity | 2026-12-21 | Crusader Kings III game mod
+https://github.com/Alexedishi/Kingdom-of-God-Vic3 | 2026-12-21 | Victoria 3 game mod
+https://github.com/ludwigw/liturgical-calendar | 2026-12-21 | Church of England calendar
+https://github.com/liturgical-app/liturgical-app | 2026-12-21 | Church of England app
+https://github.com/Vittv/bcp | 2026-12-21 | Book of Common Prayer (Anglican)
+https://github.com/olneyhymn/westminster-daily | 2026-12-21 | Westminster Confession (Reformed)
+https://github.com/iandbuchanan/confessions-corpus | 2026-12-21 | Protestant confessions
+https://github.com/QuIIL/GastUJB | 2026-12-21 | medical dataset at a Catholic university
+https://github.com/JasonWu55/tronclass-auth | 2026-12-21 | university login bridge, not Catholic
