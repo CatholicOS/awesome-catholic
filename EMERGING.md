@@ -56,6 +56,7 @@ Promising Catholic projects whose code is public and that have fewer than 3 star
 - ![Python](https://img.shields.io/badge/language-Python-blue) ![⭐](https://img.shields.io/github/stars/ChrisVo/cardinals?label=%E2%AD%90) [cardinals](https://github.com/ChrisVo/cardinals) - The list of all Roman Catholic Cardinals in json format. By Chris.
 - ![Shell](https://img.shields.io/badge/language-Shell-green) ![⭐](https://img.shields.io/github/stars/ecclesia-dev/opus?label=%E2%AD%90) [opus](https://github.com/ecclesia-dev/opus) - Pray the traditional 1962 Roman Breviary (Divine Office) in the terminal.
 - ![⭐](https://img.shields.io/github/stars/mattwong97/baltimore-catechism-no-2?label=%E2%AD%90) [Baltimore Catechism #2](https://github.com/mattwong97/baltimore-catechism-no-2) - Baltimore Catechism No. 2 in JSON. By Matthew Wong.
+- ![C](https://img.shields.io/badge/language-C-gray) ![⭐](https://img.shields.io/github/stars/LiamKenneth/rosary-cli?label=%E2%AD%90) [Rosary CLI](https://github.com/LiamKenneth/rosary-cli) - Terminal-based Rosary written in C with daily mystery selection and interactive bead tracking.
 
 ## Data
 
