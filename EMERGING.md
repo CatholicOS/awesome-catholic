@@ -26,6 +26,7 @@ Promising Catholic projects whose code is public and that have fewer than 3 star
 - ![C++](https://img.shields.io/badge/language-C++-pink) ![⭐](https://img.shields.io/github/stars/allencch/prayer-clock?label=%E2%AD%90) [prayer-clock](https://github.com/allencch/prayer-clock) - Qt6 desktop app reminding Catholics to pray the Angelus and the 3 O'clock Prayer. By Allen.
 - ![C#](https://img.shields.io/badge/language-C%23-green) ![⭐](https://img.shields.io/github/stars/armac7/examen-a-confession-app?label=%E2%AD%90) [examen-a-confession-app](https://github.com/armac7/examen-a-confession-app) - Windows app guiding Catholics through an examination of conscience to prepare for confession. By William Ryan McDonald.
 - ![Vim Script](https://img.shields.io/badge/language-Vim%20Script-green) ![⭐](https://img.shields.io/github/stars/AISCGre-BR/gregorio.nvim?label=%E2%AD%90) [gregorio.nvim](https://github.com/AISCGre-BR/gregorio.nvim) - Neovim plugin for GABC and NABC Gregorian chant notation files, integrating tree-sitter-gregorio highlighting, gregorio-lsp diagnostics, snippets, and editing commands. By AISCGre Brasil.
+- ![JavaScript](https://img.shields.io/badge/language-JavaScript-yellow) ![⭐](https://img.shields.io/github/stars/willburenheide/liturgy-display?label=%E2%AD%90) [liturgy-display](https://github.com/willburenheide/liturgy-display) - Shows the Catholic liturgical day on a photo frame, home dashboard or TV, with the Saint of the Day, Gospel, Advent wreath and Holy Day of Obligation reminders. Built on the Liturgical Calendar API.
 
 ## Mobile-Apps
 
