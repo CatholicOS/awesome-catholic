@@ -24,7 +24,8 @@ GitHub API.
    - **Emerging → README**: repos that now have 3 or more stars, to the same
      section. Nothing moves back down if it later loses stars.
    - **Stale → Attic**: repos in `README.md` or `EMERGING.md` that are archived
-     or not pushed in 36+ months. This wins over a promotion.
+     or not pushed in 36+ months. This wins over a promotion. Repos in `KEEP`
+     in `audit.py` are finished works and don't move by age.
    - **Attic → active**: attic'd repos pushed within the last 12 months (genuine
      revival), to `README.md` with 3 or more stars, otherwise `EMERGING.md`. The hysteresis gap between those windows is deliberate —
      do not narrow it, or borderline entries will flap each run.
@@ -46,7 +47,8 @@ GitHub API.
      and restore the entry to its origin section. A missing section is created,
      and one left empty is removed.
    - **Use judgment.** If a stale entry is a canonical reference that belongs in
-     the main list despite inactivity, revert that one move by hand. If a revived
+     the main list despite inactivity, revert that one move by hand and say so in
+     the PR body, so that a human can add it to `KEEP`. If a revived
      entry's recorded origin section no longer fits, place it in the better one.
    - **Websites/apps are never auto-moved.** Link reachability from this
      environment is unreliable (sandboxed DNS/network — a live site can look

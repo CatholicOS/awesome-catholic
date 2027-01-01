@@ -94,7 +94,9 @@ backing repo's stars and last push date (same token/auth as `discover.py`).
 - **Emerging → README**: repos that reach 3 stars, to the same section. Nothing
   moves back down.
 - **Stale → Attic**: `README.md` and `EMERGING.md` repos archived or not pushed
-  in `--months` months (default 36).
+  in `--months` months (default 36). Finished works that need no updates, such
+  as a complete Bible text, can be listed in `KEEP` in `audit.py`: they never
+  move by age, only when archived.
 - **Attic → active**: attic'd repos pushed within `--revive-months` months
   (default 12), to `README.md` or `EMERGING.md` by star count. The gap between the two windows is **hysteresis** — it stops
   entries near the threshold from flapping in and out each run.
