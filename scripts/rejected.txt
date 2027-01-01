@@ -18,3 +18,96 @@ https://github.com/ronanguilloux/skill-theo | 2026-12-17 | general Bible study m
 https://github.com/Aldenor-Neto/devout_catholic | 2026-12-17 | three commits, no README, inactive since February 2025; bundles full Bible translations
 https://github.com/erickouassi/The-Daily-Bible-Reading-Audio-Api | 2026-12-17 | no audio link in the current day's entry when checked
 https://github.com/TonyWang0072025/YOUCAT-Vibe-Catamicus | 2026-12-17 | early experiment that appears to bundle the full YOUCAT text
+https://github.com/stanlemon/lectionary-js | 2026-12-21 | Lutheran lectionary calculator, no Roman calendar
+https://github.com/Fliturgy/catechism | 2026-12-21 | generic catechism app framework, not Catholic-specific
+https://github.com/AISCGre-BR/vscode-gregorio-old | 2026-12-21 | old version superseded by vscode-gregorio, already listed
+https://github.com/nguyenduchoai/bizclaw | 2026-12-21 | Vietnamese keyword false match, unrelated AI agent platform
+https://github.com/ahmedhazem10/hollow-knight-silksong-rosary-silk-crest-save-cefalan | 2026-12-21 | video game mod
+https://github.com/PartBeetleAnvil/Hollow-Knight-Silksong-Trainer | 2026-12-21 | video game trainer
+https://github.com/mattrob33/christian-projects | 2026-12-21 | generic Christian list, not Catholic
+https://github.com/RealZYZhang/paper-reader-heilmeier | 2026-12-21 | Heilmeier's Catechism, unrelated
+https://github.com/RoseBlume/Rosary | 2026-12-21 | generic Bible app, not Catholic-specific
+https://github.com/reubenlillie/daily-office | 2026-12-21 | Book of Common Prayer (Anglican)
+https://github.com/NonlinearFruit/Creeds.json | 2026-12-21 | Reformed creeds and catechisms
+https://github.com/trokhymovych/WikiCheck | 2026-12-21 | Wikipedia fact-checking, unrelated
+https://github.com/alessonqueirozdev-hub/flutter_notemus | 2026-12-21 | generic music notation library
+https://github.com/Mindful-AI-Research/HackaPUCSP-2024 | 2026-12-21 | university hackathon only mentions Catholic university
+https://github.com/QFF25CUA/QFF25-CUA-Materials | 2026-12-21 | coursework at a Catholic university
+https://github.com/agentic-research/rosary | 2026-12-21 | task orchestrator that only shares the name
+https://github.com/NSLab-CUK/Graph-Neural-Networks-Fall-2026 | 2026-12-21 | coursework at a Catholic university
+https://github.com/Piano-Louvor-JA/app | 2026-12-21 | Seventh-day Adventist worship app
+https://github.com/nikolareljin/orthodox-calendar | 2026-12-21 | Orthodox calendar
+https://github.com/liturgical-app/liturgical-calendar | 2026-12-21 | Church of England calendar
+https://github.com/abc3-Mac/lutheran-lectionary | 2026-12-21 | Lutheran lectionary
+https://github.com/Hedra-Nabil/Coptic-Liturgy-App | 2026-12-21 | Coptic Orthodox
+https://github.com/phineas-pta/kinh_nhat_tung | 2026-12-21 | Buddhist liturgy
+https://github.com/Rosary-mom/rosary-roi-universe | 2026-12-21 | financial dashboard, name match only
+https://github.com/SaintJosephCatholicChurch/saint-joseph-catholic-church-site | 2026-12-21 | single parish website
+https://github.com/jj-sm/Quick-UC | 2026-12-21 | Catholic university student browser extension, not Catholic
+https://github.com/Rijha/Gen-Vulgate | 2026-12-21 | Vulgate is a vulnerability dataset, unrelated
+https://github.com/eugenius7/Keymaps.HC | 2026-12-21 | TempleOS keyboard layouts, unrelated
+https://github.com/Peter-Eshak-Abdo/abona-faltaus | 2026-12-21 | Coptic Orthodox
+https://github.com/UberEpicZach/CatholicTrinity | 2026-12-21 | Crusader Kings III game mod
+https://github.com/Alexedishi/Kingdom-of-God-Vic3 | 2026-12-21 | Victoria 3 game mod
+https://github.com/ludwigw/liturgical-calendar | 2026-12-21 | Church of England calendar
+https://github.com/liturgical-app/liturgical-app | 2026-12-21 | Church of England app
+https://github.com/Vittv/bcp | 2026-12-21 | Book of Common Prayer (Anglican)
+https://github.com/olneyhymn/westminster-daily | 2026-12-21 | Westminster Confession (Reformed)
+https://github.com/iandbuchanan/confessions-corpus | 2026-12-21 | Protestant confessions
+https://github.com/QuIIL/GastUJB | 2026-12-21 | medical dataset at a Catholic university
+https://github.com/JasonWu55/tronclass-auth | 2026-12-21 | university login bridge, not Catholic
+https://github.com/OboeProjectTeam/OboeProject | 2026-12-28 | Japanese-learning site; "Công giáo" is a keyword false match
+https://github.com/luonghaianh1208/2anh-zalo-bot | 2026-12-28 | Zalo AI bot; not Catholic
+https://github.com/danieldev23/corebank-panel | 2026-12-28 | banking panel tool; not Catholic
+https://github.com/tranthangit/crackwifi | 2026-12-28 | WiFi cracking tool; not Catholic
+https://github.com/NamNobi-Desktop/Deauther-RTL8720DN-BW16-VIETSUB | 2026-12-28 | WiFi deauther firmware; not Catholic
+https://github.com/tuanminhhole/mbbank-payment-gateway | 2026-12-28 | payment gateway; not Catholic
+https://github.com/langmaninternet/LuyenChuTieuHoc | 2026-12-28 | Vietnamese handwriting worksheets; not Catholic
+https://github.com/PhucHuwu/CellphoneS_Chatbot | 2026-12-28 | retail chatbot; not Catholic
+https://github.com/Zack914/Rise-Testnet-Bot | 2026-12-28 | crypto testnet bot; not Catholic
+https://github.com/TranHuuDat2004/portfolio-by-antigravity | 2026-12-28 | personal portfolio; not Catholic
+https://github.com/TranHuuDat2004/unidocs | 2026-12-28 | IT coursework archive; not Catholic
+https://github.com/NSLab-CUK/Graph-Mining-Spring-2024 | 2026-12-28 | university course repo (Catholic University of Korea); not a Catholic project
+https://github.com/NSLab-CUK/Graph-Neural-Networks-Fall-2025 | 2026-12-28 | university course repo (Catholic University of Korea); not a Catholic project
+https://github.com/NSLab-CUK/Graph-Neural-Networks-Fall-2024 | 2026-12-28 | university course repo (Catholic University of Korea); not a Catholic project
+https://github.com/NSLab-CUK/Graph-Mining-Spring-2025 | 2026-12-28 | university course repo (Catholic University of Korea); not a Catholic project
+https://github.com/NSLab-CUK/Graph-Mining-Spring-2026 | 2026-12-28 | university course repo (Catholic University of Korea); not a Catholic project
+https://github.com/NSLab-CUK/Timeseries-Soft-Sensing-of-Syngas-Evolution | 2026-12-28 | ML research at Catholic University of Korea; not a Catholic subject
+https://github.com/LqhResearch/Fast-Delivery-Service | 2026-12-28 | database coursework; not Catholic
+https://github.com/MajoKyo/novel-translate-cli | 2026-12-28 | novel translation CLI; not Catholic
+https://github.com/nguyenphanvn95/ReplaceToolBarIcon | 2026-12-28 | toolbar icon addon; not Catholic
+https://github.com/JoaoGiatti/PI3-Turma3-2 | 2026-12-28 | university coursework (Pontifical Catholic University); not a Catholic project
+https://github.com/JoaoGiatti/PI_IV_ES_TIME12 | 2026-12-28 | university coursework (Pontifical Catholic University); not a Catholic project
+https://github.com/manhvicky/Max-DeepSeek | 2026-12-28 | DeepSeek API gateway; not Catholic
+https://github.com/Planbook-Capstone/Planbook-FE | 2026-12-28 | lesson-plan coursework; not Catholic
+https://github.com/Khoa-CNTT/XDNTGDTT2112 | 2026-12-28 | online education coursework; not Catholic
+https://github.com/KhaPhanTuan/PepperSupplyChain_TheWinX | 2026-12-28 | pepper supply chain Web3; not Catholic
+https://github.com/AlexHerrySeek/ZibllWindows | 2026-12-28 | Windows/Office activator; not Catholic
+https://github.com/Dking2007/Desktiny_expansion_pack | 2026-12-28 | desktop UI plugin pack; not Catholic
+https://github.com/nbn146/Do_an_Da_nen_tang-Mang_xa_hoi_mini | 2026-12-28 | social network coursework; not Catholic
+https://github.com/notyouriiz/Linkedin_Scraper | 2026-12-28 | LinkedIn scraper for a Catholic university alumni; not a Catholic project
+https://github.com/RavBogard/shirei-tfilah | 2026-12-28 | Reform Jewish prayerbook
+https://github.com/Piano-Louvor-JA/web | 2026-12-28 | Seventh-day Adventist worship tool
+https://github.com/OliverBrotchie/orthodox-calendar | 2026-12-28 | Orthodox calendar, not Catholic
+https://github.com/Kw4nzah/Poreia | 2026-12-28 | Orthodox companion app, not Catholic
+https://github.com/TilmannBach/ha-bach-cantatas | 2026-12-28 | Bach cantata Home Assistant integration; Lutheran
+https://github.com/andylitalo/armenian-lectionary | 2026-12-28 | Armenian Apostolic lectionary, not Catholic
+https://github.com/isabel-anastasiadis/lectionary | 2026-12-28 | NZ Anglican lectionary, not Catholic
+https://github.com/IFAKA/orthodox-study-bible | 2026-12-28 | Orthodox Study Bible TUI, not Catholic
+https://github.com/natinael96/EOTCDevAPI | 2026-12-28 | Ethiopian Orthodox calendar API, not Catholic
+https://github.com/egeres/Silksong-rosary-farmer | 2026-12-28 | Hollow Knight Silksong game bot; "rosary" is in-game currency
+https://github.com/eakarpov/typikon-mobile | 2026-12-28 | Orthodox Typikon readings, not Catholic
+https://github.com/markrofail/coptish-datastore | 2026-12-28 | Coptic Orthodox data, not Catholic
+https://github.com/jeffchavez-dev/particular-baptist-devotional-app | 2026-12-28 | Particular Baptist devotional app, not Catholic
+https://github.com/RubeRad/dailycc | 2026-12-28 | Reformed catechism readings, not Catholic
+https://github.com/Bakery-Website/bakery | 2026-12-28 | bakery website; not Catholic
+https://github.com/N4Marco/GTVT_TaiLieu | 2026-12-28 | university documents; not Catholic
+https://github.com/Khangniny/ESP32-Smart-AI-Bot-Khangniny | 2026-12-28 | ESP32 robot; not Catholic
+https://github.com/sepayvn/sepay-skills | 2026-12-28 | payment skills; not Catholic
+https://github.com/tnhatduy88-commits/python-calculator-project | 2026-12-28 | beginner calculator; not Catholic
+https://github.com/phihung13/Hitech-Time-Attendance-App | 2026-12-28 | HR attendance app; not Catholic
+https://github.com/CVinh214/WindowsSearchOptimizer | 2026-12-28 | Windows tool; not Catholic
+https://github.com/ITPrep/markdown-to-html-cli | 2026-12-28 | Markdown CLI; not Catholic
+https://github.com/mischievousfish/By-The-Way | 2026-12-28 | delivery platform; not Catholic
+https://github.com/zliveze/Lappy_Hacking | 2026-12-28 | laptop hacking tool; not Catholic
+https://github.com/thukalnchen/Nhom15_QuanLyGiaoHang | 2026-12-28 | delivery app coursework; not Catholic
