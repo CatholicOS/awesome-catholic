@@ -7,7 +7,8 @@ For every entry it checks the backing GitHub/Codeberg repo's last push date
   - EMERGING.md -> README.md   when a repo reaches 3 stars (same section);
   - README.md / EMERGING.md -> ATTIC.md   when a repo is archived or hasn't
                               been pushed in `--months` months (default 36);
-                              stale beats promotion, README never demotes;
+                              stale beats promotion, README never demotes
+                              (repos in ``KEEP`` don't go stale by age);
   - ATTIC.md -> README.md or EMERGING.md   when an attic'd repo has become
                               active again (by its star count).
 
@@ -69,6 +70,13 @@ ORIGIN = re.compile(r"\s*<!--\s*origin:\s*(.+?)\s*-->\s*$")
 
 # Sections whose entries are never auto-moved into the Attic by age.
 EXCLUDE = {"Christian and Faith-Related", "Catholic-adjacent"}
+
+# Repos never moved into the Attic by age: finished works that need no updates.
+# Lower-case identifiers, "gh:owner/repo" or "cb:owner/repo". An archived repo
+# still moves.
+KEEP = {
+    "gh:fidalgobr/bibliaavemariajson",   # a complete Bible text in JSON
+}
 
 
 class Status(NamedTuple):
@@ -150,7 +158,8 @@ def plan_moves(docs, status, now, months=36, revive_months=12):
             if st is None:
                 errors += 1
                 continue
-            stale = st.archived or (st.pushed is not None and st.pushed < stale_cutoff)
+            stale = st.archived or (ident not in KEEP and st.pushed is not None
+                                    and st.pushed < stale_cutoff)
             last = ("archived" if st.archived else
                     (st.pushed.date().isoformat() if st.pushed else "?"))
             if f == ATTIC_FILE:

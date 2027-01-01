@@ -86,6 +86,30 @@ class AuditTest(unittest.TestCase):
         p = self.plan(d, {"gh:o/a": S(9, months_ago(1), True)})
         self.assertEqual((p.moves[0].dst, p.moves[0].detail), (lists.ATTIC_FILE, "archived"))
 
+    def test_kept_repo_does_not_age(self):
+        d = docs(readme=[e("O/Kept"), e("o/b")], emerging=[e("o/c")])
+        old = S(1, months_ago(40), False)
+        with mock.patch.object(audit, "KEEP", {"gh:o/kept", "gh:o/c"}):
+            p = self.plan(d, {"gh:o/kept": old, "gh:O/Kept": old, "gh:o/b": old,
+                              "gh:o/c": S(3, months_ago(40), False)})
+        self.assertEqual([(m.ident, m.dst) for m in p.moves],
+                         [("gh:o/b", lists.ATTIC_FILE), ("gh:o/c", lists.README)])
+
+    def test_kept_repo_still_moves_when_archived(self):
+        d = docs(readme=[e("o/kept")])
+        with mock.patch.object(audit, "KEEP", {"gh:o/kept"}):
+            p = self.plan(d, {"gh:o/kept": S(9, months_ago(1), True)})
+        self.assertEqual(p.moves[0].dst, lists.ATTIC_FILE)
+
+    def test_keep_names_listed_repos(self):
+        # A renamed or removed entry would silently lose its exception.
+        listed = set()
+        for f in (lists.README, lists.EMERGING, lists.ATTIC_FILE):
+            lines = (lists.REPO_ROOT / f).read_text(encoding="utf-8").split("\n")
+            listed |= {(lists.primary(x.lines[0])[0] or "").lower()
+                       for x in lists.entries(lines)}
+        self.assertLessEqual(audit.KEEP, listed)
+
     def test_excluded_sections_do_not_age(self):
         d = docs(readme=[e("o/a")], emerging=[e("o/b"), e("o/c")], section="Catholic-adjacent")
         p = self.plan(d, {"gh:o/a": S(9, months_ago(60), False),
